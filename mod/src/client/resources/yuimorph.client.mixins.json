@@ -14,7 +14,10 @@
     "MannequinAccessor",
     "PlayerRenderStateMixin",
     "ProxyGuardEntityMixin",
-    "ProxyGuardLivingEntityMixin"
+    "ProxyGuardLivingEntityMixin",
+    "ProxyRidingHumanoidMixin",
+    "ProxyRidingIllagerMixin",
+    "ProxyRidingLivingRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

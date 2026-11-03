@@ -61,6 +61,8 @@ python3 scripts/gen-entity-layouts.py <服务端 jar>
 
 当前做法：代理实体的 `tick` / `aiStep` 只允许在 `ProxyTicker` 手动 tick 时运行；`pushEntities`、`push(Entity)`、`canCollideWith` 对代理实体一律无效。
 
+乘坐：代理实体**不真正上车**（服务器发给本人的乘客包里只有本人）。如果让它上车，船、骆驼等会按乘客数量重排座位，本人会被挤到别的座位；载具 tick 乘客时还会把它挪到自己的乘坐点，和 `ProxyTicker` 复制的位置打架。所以本人乘坐时只在提取 render state 时照抄乘客状态（`ProxyRiding`：人形 `isPassenger`、灾厄村民 `isRiding`、不摆腿、身体朝向跟着载具），每帧读取本人状态，不依赖任何发包时机。
+
 ## 里程碑
 
 | # | 内容 | 对应需求 |

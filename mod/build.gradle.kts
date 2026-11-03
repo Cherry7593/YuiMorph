@@ -37,6 +37,20 @@ dependencies {
     // 协议模块打包进 Mod（jar-in-jar）
     implementation(project(":protocol"))
     include(project(":protocol"))
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// 单元测试只测客户端里不依赖游戏类的纯计算代码
+sourceSets.named("test") {
+    compileClasspath += sourceSets["client"].output
+    runtimeClasspath += sourceSets["client"].output
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.processResources {
