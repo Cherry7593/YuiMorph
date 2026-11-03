@@ -32,6 +32,7 @@ class FirstPersonArmGameTest : FabricClientGameTest {
     private class Shot(val name: String, val id: String, val leftHanded: Boolean = false, val map: Boolean = false, val setup: (LivingEntity) -> Unit = {})
 
     override fun runTest(context: ClientGameTestContext) {
+        if (System.getProperty("yuimorph.e2e") != null) return // 只跑端到端测试
         javaClass.classLoader.getResourceAsStream("yuimorph-gametest-notch.json")?.use { input ->
             val obj = JsonParser.parseString(input.reader().readText()).asJsonObject
             val signature = obj.get("signature")?.takeIf { !it.isJsonNull }?.asString

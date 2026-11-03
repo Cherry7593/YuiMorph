@@ -27,6 +27,6 @@ public abstract class EquipmentLayerRendererMixin {
     private <S> void yuimorph$skipWhenCapturing(EquipmentClientInfo.LayerType layerType, ResourceKey<EquipmentAsset> assetId, Model<? super S> model, S state,
                                                 ItemStack itemStack, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords,
                                                 @Nullable Identifier playerTextureOverride, int outlineColor, int order, CallbackInfo ci) {
-        if (collector instanceof CapturingCollector) ci.cancel();
+        if (CapturingCollector.isCapturing(collector)) ci.cancel();
     }
 }

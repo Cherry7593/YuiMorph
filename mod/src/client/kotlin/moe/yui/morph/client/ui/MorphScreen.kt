@@ -1,13 +1,13 @@
 package moe.yui.morph.client.ui
 
 import moe.yui.morph.client.MorphClientState
+import moe.yui.morph.client.compat.*
 import moe.yui.morph.client.storage.ClientStorage
 import moe.yui.morph.client.storage.Preset
 import moe.yui.morph.protocol.C2SMorph
 import moe.yui.morph.protocol.C2SPlayAction
 import moe.yui.morph.protocol.C2SUnmorph
 import moe.yui.morph.protocol.PropertySpec
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
@@ -316,8 +316,13 @@ class MorphScreen : Screen(Component.translatable("yuimorph.screen.select.title"
 
     // ---------------- 渲染 ----------------
 
-    override fun extractRenderState(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+    //? if >=26.1 {
+    override fun extractRenderState(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.extractRenderState(g, mouseX, mouseY, partialTick)
+    //?} else {
+    /*override fun render(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
+        super.render(g, mouseX, mouseY, partialTick)
+    *///?}
         g.text(font, title, MARGIN, 12, WHITE)
         val current = MorphClientState.currentName() ?: Component.translatable("yuimorph.screen.select.none")
         g.text(font, Component.translatable("yuimorph.screen.select.current", current), MARGIN + font.width(title) + 12, 12, GRAY)
@@ -325,7 +330,7 @@ class MorphScreen : Screen(Component.translatable("yuimorph.screen.select.title"
         drawPanel(g, mouseX, mouseY)
     }
 
-    private fun drawGrid(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+    private fun drawGrid(g: Gfx, mouseX: Int, mouseY: Int) {
         if (!MorphClientState.accepted) {
             g.centeredText(font, Component.translatable("yuimorph.message.server_unsupported"), (gridX0 + gridX1) / 2, (gridY0 + gridY1) / 2, GRAY)
             return
@@ -368,7 +373,7 @@ class MorphScreen : Screen(Component.translatable("yuimorph.screen.select.title"
         }
     }
 
-    private fun drawPanel(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+    private fun drawPanel(g: Gfx, mouseX: Int, mouseY: Int) {
         g.fill(panelX0, panelY0, panelX1, previewY1, 0x38000000)
         val id = PreviewController.selectedId
         val entity = PreviewController.entity
@@ -395,7 +400,7 @@ class MorphScreen : Screen(Component.translatable("yuimorph.screen.select.title"
         flash?.let { g.centeredText(font, it, (panelX0 + panelX1) / 2, panelY1 - 54, PINK) }
     }
 
-    private fun frame(g: GuiGraphicsExtractor, x0: Int, y0: Int, x1: Int, y1: Int, color: Int) {
+    private fun frame(g: Gfx, x0: Int, y0: Int, x1: Int, y1: Int, color: Int) {
         g.fill(x0, y0, x1, y0 + 1, color)
         g.fill(x0, y1 - 1, x1, y1, color)
         g.fill(x0, y0, x0 + 1, y1, color)

@@ -1,12 +1,12 @@
 package moe.yui.morph.gametest
 
 import com.google.gson.JsonParser
+import moe.yui.morph.client.compat.*
 import moe.yui.morph.client.ui.PreviewEntities
 import moe.yui.morph.client.ui.SkinCache
 import moe.yui.morph.protocol.SkinTexture
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.slf4j.LoggerFactory
@@ -19,6 +19,7 @@ class PreviewRenderGameTest : FabricClientGameTest {
     private val logger = LoggerFactory.getLogger("YuiMorph-GameTest")
 
     override fun runTest(context: ClientGameTestContext) {
+        if (System.getProperty("yuimorph.e2e") != null) return // 只跑端到端测试
         javaClass.classLoader.getResourceAsStream("yuimorph-gametest-notch.json")?.use { input ->
             val obj = JsonParser.parseString(input.reader().readText()).asJsonObject
             val signature = obj.get("signature")?.takeIf { !it.isJsonNull }?.asString
@@ -47,8 +48,13 @@ class PreviewRenderGameTest : FabricClientGameTest {
             PreviewEntities.tick(null)
         }
 
-        override fun extractRenderState(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+        //? if >=26.1 {
+        override fun extractRenderState(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
             super.extractRenderState(g, mouseX, mouseY, partialTick)
+        //?} else {
+        /*override fun render(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
+            super.render(g, mouseX, mouseY, partialTick)
+        *///?}
             val cols = 7
             ids.forEachIndexed { i, id ->
                 val x = 10 + (i % cols) * 64

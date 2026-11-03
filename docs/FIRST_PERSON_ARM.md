@@ -1,6 +1,6 @@
 # 第一人称伪装手臂
 
-> 状态：已实现（P1 + P2）。针对 Fabric 26.3。
+> 状态：已实现（P1 + P2）。按 Fabric 26.3 设计，1.21.11 / 26.1.2 / 26.2 的差异见第 10 节。
 > 已定：生物伪装用捕获式提交；没有可用手臂时默认不画。
 > 实现时相对设计稿的调整都已写回对应章节，第 9 节有汇总。
 > 目标：装了 Mod 的玩家伪装后，第一人称看到的手换成伪装的手 / 前腿；不改服务端和协议。
@@ -188,7 +188,7 @@ class CapturingCollector : SubmitNodeCollector {
 
 ## 7. 风险
 
-- `SubmitNodeCollector` 是接口，MC 升级加方法时 `CapturingCollector` 会**编译失败**——这是好事，改一下就行，不会静默出错
+- `SubmitNodeCollector` 每个 MC 版本的方法都不一样，`CapturingCollector` 改用动态代理实现（只认抽象的 `submitModel`，默认方法交给接口自己，其他丢弃）。代价是接口改动不再编译失败：升级后用手臂画廊确认手臂还画得出来
 - renderer 的 `submit` 里有副作用（改 `this.model`、调用 `setupAnim`），但第一人称手在所有世界实体渲染完之后才画，下一帧世界渲染会重新设置，不影响别的实体
 - 其他 Mod 的生物 renderer 如果在 `submit` 里做了奇怪的事（直接画、不走 collector），捕获不到 → 当作「没有手臂」处理，并用 try/catch 兜底，出错后对该实体类型停用并记日志一次（参考 FMC 的做法）
 - 别的第一人称 Mod（First-person Model、Better Combat 等）会自己画手 / 身体，可能和我们叠在一起；先不做专门适配，遇到再说
@@ -212,3 +212,13 @@ class CapturingCollector : SubmitNodeCollector {
 | 人形模型单独处理 | 并入名字启发 | `HumanoidModel` 的手臂就叫 `right_arm` |
 | 设置放 `ClientStorage` | 新建全局 `ClientSettings` | `ClientStorage` 按服务器分文件 |
 | 未提装备 | 捕获时跳过装备 | 僵尸穿盔甲时手臂会带上盔甲袖子，和原版不一致 |
+
+## 10. 其他 MC 版本
+
+| | 26.3 | 1.21.11 / 26.1.2 / 26.2 |
+|---|---|---|
+| 画手的类 | `FirstPersonHandsAndItemsRenderer.renderPlayerHand` | `ItemInHandRenderer` 的 `renderPlayerArm`（空手）和 `renderMapHand`（地图）各调用一次 `renderRight/LeftHand` |
+| 提取 | `LevelExtractor.extractPlayerState` TAIL，存进 `PlayerRenderState` | 没有第一人称提取阶段：`renderHandsWithItems`（26.2 叫 `submitHandsWithItems`）开头提取一次，存在 `FirstPersonArm` 里，两只手共用 |
+| `submitModelPart` 的贴图参数 | `UvMapping` | `TextureAtlasSprite`（多一个 `CrumblingOverlay` 参数） |
+
+两条路径都在 `FirstPersonHandsMixin.java` 里（Stonecutter 条件分支）；`LevelExtractorMixin`、`PlayerRenderStateMixin` 只在 26.3 加入 mixin 配置。手臂画廊在四个版本上的结果一致。

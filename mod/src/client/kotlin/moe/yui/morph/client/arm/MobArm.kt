@@ -8,7 +8,11 @@ import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.entity.state.EntityRenderState
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState
+//?} else {
+/*import net.minecraft.client.renderer.state.CameraRenderState
+*///?}
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.world.entity.HumanoidArm
 import java.util.WeakHashMap
@@ -53,7 +57,11 @@ object MobArm {
                     resetPose(part, profile?.straighten == true)
                     part.loadPose(basePart.storePose())
                 }
-                collector.submitModelPart(part, poseStack, entry.renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, entry.uvMapping, entry.tint)
+                //? if >=26.3 {
+                collector.submitModelPart(part, poseStack, entry.renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, entry.uv as net.minecraft.client.renderer.texture.UvMapping?, entry.tint)
+                //?} else {
+                /*collector.submitModelPart(part, poseStack, entry.renderType, state.lightCoords, OverlayTexture.NO_OVERLAY, entry.uv as net.minecraft.client.renderer.texture.TextureAtlasSprite?, entry.tint, null)
+                *///?}
             }
         } finally {
             poseStack.popPose()
@@ -65,11 +73,11 @@ object MobArm {
         if (capturedFor === state) captured?.let { return it }
         @Suppress("UNCHECKED_CAST")
         val renderer = Minecraft.getInstance().entityRenderDispatcher.getRenderer(state) as EntityRenderer<*, EntityRenderState>
-        val collector = CapturingCollector()
-        renderer.submit(state, PoseStack(), collector, camera)
+        val capturing = CapturingCollector()
+        renderer.submit(state, PoseStack(), capturing.collector, camera)
         // LivingEntityRenderer 在 submit 里把 model 切换成了这次实际用的（变种 / 幼体）
-        val base = (renderer as? LivingEntityRenderer<*, *, *>)?.model ?: collector.entries.firstOrNull()?.model()
-        return Capture(base, collector.entries).also {
+        val base = (renderer as? LivingEntityRenderer<*, *, *>)?.model ?: capturing.entries.firstOrNull()?.model
+        return Capture(base, capturing.entries).also {
             capturedFor = state
             captured = it
         }

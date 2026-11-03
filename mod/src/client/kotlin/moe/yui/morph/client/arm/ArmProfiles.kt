@@ -1,7 +1,11 @@
 package moe.yui.morph.client.arm
 
 import net.minecraft.world.entity.EntityType
+//? if >=26.2 {
 import net.minecraft.world.entity.EntityTypes
+//?} else {
+/*import net.minecraft.world.entity.EntityType as EntityTypes // 26.2 之前实体类型常量在 EntityType 上
+*///?}
 import org.joml.Vector3f
 
 /**

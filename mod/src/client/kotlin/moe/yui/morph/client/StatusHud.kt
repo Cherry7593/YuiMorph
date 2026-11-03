@@ -1,14 +1,18 @@
 package moe.yui.morph.client
 
+import moe.yui.morph.client.compat.*
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
 /** 左上角显示当前伪装；没有伪装或打开了调试界面时不显示。 */
 object StatusHud : HudElement {
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, deltaTracker: DeltaTracker) {
+    //? if >=26.1 {
+    override fun extractRenderState(graphics: Gfx, deltaTracker: DeltaTracker) {
+    //?} else {
+    /*override fun render(graphics: Gfx, deltaTracker: DeltaTracker) {
+    *///?}
         val mc = Minecraft.getInstance()
         val name = MorphClientState.currentName() ?: return
         if (mc.debugOverlay.showDebugScreen()) return

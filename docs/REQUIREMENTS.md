@@ -10,7 +10,7 @@
 | 服务端 | **Folia 26.3**（已测试）或 Paper 26.3（未完整测试） |
 | 编译 API | `dev.folia:folia-api:26.3.build.3-alpha`（repo.papermc.io 已发布；`paper-plugin.yml` 声明 `folia-supported: true`） |
 | 测试服 | 本地测试服，目录由 `yuimorph.testServerDir` 指定（换内核用 `start.sh` 的 `-jar` + `restart-folia.sh`） |
-| 客户端 | Fabric 26.3 Mod（**可选增强**，不装也能完整游玩） |
+| 客户端 | Fabric Mod，1.21.11 / 26.1.2 / 26.2 / 26.3（**可选增强**，不装也能完整游玩；旧版本客户端经服务器上的 ViaVersion / ViaBackwards 进服） |
 | 语言 / 构建 | Kotlin + Gradle（Kotlin DSL） |
 | JDK | Java 25（MC 26.3 最低要求） |
 | 渲染 | PacketEvents 2.14.0+（已支持 26.3 与 Folia） |

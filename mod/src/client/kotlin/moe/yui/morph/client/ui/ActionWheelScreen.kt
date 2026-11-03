@@ -1,9 +1,9 @@
 package moe.yui.morph.client.ui
 
 import moe.yui.morph.client.MorphClientState
+import moe.yui.morph.client.compat.*
 import moe.yui.morph.protocol.C2SPlayAction
 import net.minecraft.client.KeyMapping
-import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
@@ -56,8 +56,13 @@ class ActionWheelScreen(private val key: KeyMapping) : Screen(Component.translat
         return true
     }
 
-    override fun extractRenderState(g: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
+    //? if >=26.1 {
+    override fun extractRenderState(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.extractRenderState(g, mouseX, mouseY, partialTick)
+    //?} else {
+    /*override fun render(g: Gfx, mouseX: Int, mouseY: Int, partialTick: Float) {
+        super.render(g, mouseX, mouseY, partialTick)
+    *///?}
         hovered = sectorAt(mouseX.toDouble(), mouseY.toDouble())
 
         val name = MorphClientState.currentName() ?: title

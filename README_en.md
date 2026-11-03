@@ -12,7 +12,7 @@ A disguise plugin for Minecraft: players can disguise as vanilla mobs or other p
 1. Download `YuiMorph-<version>.jar` from the [latest release](https://github.com/Cherry7593/YuiMorph/releases/latest) into `plugins/`
 2. Install [PacketEvents](https://modrinth.com/plugin/packetevents) 2.14.0 or newer
 3. Start the server and run `/ym` to open the menu, or `/ym morph pig`
-4. (Optional) Install `yuimorph-fabric-<version>.jar` on the client and press `N` for the live-preview selector
+4. (Optional) Install the `yuimorph-fabric-<version>+<Minecraft version>.jar` matching your game version on the client and press `N` for the live-preview selector
 
 By default a disguise must be unlocked by killing that mob (or player) first. OPs have `yuimorph.morph.any` and can use any disguise.
 
@@ -24,9 +24,12 @@ By default a disguise must be unlocked by killing that mob (or player) first. OP
 | Paper | 26.3 | Should work (Paper plugin format, API 26.3), **not fully tested** |
 | PacketEvents | 2.14.0+ | Required |
 | Java | 25 | Required |
-| Fabric client mod (optional) | Minecraft 26.3, Fabric Loader 0.19.5+ | Requires Fabric API and Fabric Language Kotlin |
+| Fabric client mod (optional) | Minecraft 1.21.11 / 26.1–26.1.2 / 26.2 / 26.3, Fabric Loader 0.19.5+ | Requires Fabric API and Fabric Language Kotlin; Java 21 on 1.21.11, Java 25 otherwise |
+| ViaVersion + ViaBackwards | 5.12.2+ | Optional, lets older clients join a 26.3 server |
 
 Players without the mod can still disguise and see other players' disguises.
+
+With ViaVersion / ViaBackwards on the server, 1.21.11–26.2 clients get every client feature by installing the mod for their own game version. Mobs their version doesn't have (e.g. 26.2's sulfur cube) show up as the mob Via substitutes. This needs 0.5.0 or newer on both sides; the server still accepts protocol 2 clients (0.4.0), but their previews may look wrong through Via.
 
 ## Features
 
@@ -94,6 +97,7 @@ Imports unlocked disguises and the disguise each player had when logging out; co
 ## FAQ
 
 - **Is the client mod required?** No. It only adds self-view rendering, the selector, keybinds and the HUD.
+- **My server is 26.3 — can older clients use the mod?** Yes. Install ViaVersion + ViaBackwards on the server, and the mod jar for the client's own version (`+1.21.11`, `+26.1.2`, `+26.2`, `+26.3`).
 - **Does it work on Paper?** It should, but it has only been tested on Folia 26.3. Please open an issue if something breaks.
 - **How do I turn off mob aggro?** Set `mob-aggro.enabled: false` and run `/ym admin reload`.
 - **How do I block one disguise?** `/ym admin ban minecraft:warden`, or set `yuimorph.morph.as.minecraft.warden` to false.
@@ -101,7 +105,7 @@ Imports unlocked disguises and the disguise each player had when logging out; co
 
 ## Building
 
-JDK 25 required. `./gradlew build` builds all modules and runs tests. After a Minecraft update, regenerate entity tables with `python3 scripts/gen-entity-layouts.py <server jar>` and run `./gradlew :plugin:test`.
+Gradle runs on JDK 25; the 1.21.11 mod is compiled with JDK 21 (downloaded automatically if missing). `./gradlew build` builds all modules, the mod for every Minecraft version, and runs tests; `./gradlew :mod:1.21.11:build` builds one version (output in `mod/versions/<version>/build/libs/`), `./gradlew collectJar` gathers all mod jars into `build/libs/mod/`. The mod's versions are managed with [Stonecutter](https://stonecutter.kikugie.dev/): `mod/src` is written for 26.3 with `//? if` conditional comments, pure renames live in `client/compat/Compat.kt`, and per-version dependencies are in `mod/versions/<version>/gradle.properties`. `./gradlew :mod:1.21.11:runClientGameTest -Pyuimorph.e2e=localhost:25570` runs an end-to-end test against a real server (offline mode, no whitelist, `Player0` opped). After a Minecraft update, regenerate entity tables with `python3 scripts/gen-entity-layouts.py <server jar>` and run `./gradlew :plugin:test`.
 
 ## License
 

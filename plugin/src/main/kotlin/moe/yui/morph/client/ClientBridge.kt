@@ -43,7 +43,7 @@ import java.util.logging.Level
  * 没有装 Mod 的玩家完全不受影响。所有对玩家的操作都切到玩家的区域线程执行。
  */
 class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
-    private class ClientState(val modVersion: String) {
+    private class ClientState(val modVersion: String, val protocol: Int) {
         var equipmentTask: ScheduledTask? = null
         var lastEquipment: List<ItemStack?> = emptyList()
     }
@@ -89,13 +89,13 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
     }
 
     private fun handshake(player: Player, hello: C2SHello) {
-        val accepted = plugin.morphConfig.clientModEnabled && hello.protocolVersion == Protocol.VERSION
+        val accepted = plugin.morphConfig.clientModEnabled && hello.protocolVersion in Protocol.MIN_VERSION..Protocol.VERSION
         send(player, S2CHello(Protocol.VERSION, accepted, plugin.pluginMeta.version), force = true)
         if (!accepted) {
             plugin.logger.info("${player.name} 的客户端 Mod（${hello.modVersion}，协议 ${hello.protocolVersion}）未启用增强")
             return
         }
-        val state = ClientState(hello.modVersion)
+        val state = ClientState(hello.modVersion, hello.protocolVersion)
         clients[player.uniqueId] = state
         plugin.renderer.enableProxy(player)
         syncAvailable(player)
@@ -131,11 +131,13 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
             PropertySpec(key.name, plugin.properties.values(key), key.maxLength)
         }
         val typeKey = DisguiseManager.typeKey(id)
+        // 协议 3 起先发生成包，Via 才能按实体类型转换元数据（见 DisguiseRenderer.sendPreview）
+        val spawnType = if ((clients[player.uniqueId]?.protocol ?: 0) >= 3) DisguiseManager.entityType(id) else null
         val reply = { skin: SkinTexture? ->
             send(player, S2CPreview(request.requestId, id.toString(), PREVIEW_ENTITY_ID, properties, specs, ActionDefs.names(typeKey), skin))
-            // 元数据紧跟在预览信息之后发出，客户端按顺序处理
+            // 生成包和元数据紧跟在预览信息之后发出，客户端按顺序处理
             val metadata = plugin.properties.metadata(typeKey, properties).mapNotNull(PeMetadata::toEntityData)
-            plugin.renderer.sendPreviewMetadata(player, PREVIEW_ENTITY_ID, metadata)
+            plugin.renderer.sendPreview(player, PREVIEW_ENTITY_ID, spawnType, metadata)
         }
         if (id !is DisguiseId.Player) return reply(null)
 

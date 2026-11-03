@@ -1,5 +1,6 @@
 package moe.yui.morph.client
 
+import moe.yui.morph.client.compat.beforeManualTick
 import net.minecraft.client.Minecraft
 
 /**
@@ -7,7 +8,7 @@ import net.minecraft.client.Minecraft
  *
  * 代理实体不随世界 tick（见 ClientLevelMixin），否则 `setOldPosAndRot()` 会在我们移动它之前执行，
  * 位移永远是 0，腿不会动。这里的顺序是：
- *   1. `commonTick()`：记录旧位置（= 上一 tick 的玩家位置）
+ *   1. `beforeManualTick()`：记录旧位置（= 上一 tick 的玩家位置）
  *   2. 复制玩家当前的位置和朝向
  *   3. `tick()`：按位移计算走路动画，并推进生物自己的动画（跳舞、吼叫等）
  *   4. 再次覆盖朝向，避免生物自己的转身逻辑和玩家不一致
@@ -24,7 +25,7 @@ object ProxyTicker {
         val proxy = MorphClientState.proxy() ?: return
         if (proxy.isRemoved) return
 
-        proxy.commonTick()
+        proxy.beforeManualTick()
         proxy.setPos(player.x, player.y, player.z)
         proxy.setOnGround(player.onGround())
         // 复制速度只影响外观（披风摆动、鞘翅等），代理实体的物理已经由 Mixin 完全隔离

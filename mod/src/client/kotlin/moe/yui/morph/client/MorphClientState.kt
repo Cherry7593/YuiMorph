@@ -1,5 +1,6 @@
 package moe.yui.morph.client
 
+import moe.yui.morph.client.compat.isCameraDetached
 import moe.yui.morph.client.net.MorphPayload
 import moe.yui.morph.protocol.C2SPacket
 import moe.yui.morph.protocol.PacketCodec
@@ -101,7 +102,7 @@ object MorphClientState {
     fun shouldHide(entity: Entity): Boolean {
         val mc = Minecraft.getInstance()
         if (entity === mc.player) return proxy() != null
-        if (isProxy(entity)) return !mc.gameRenderer.mainCamera().isDetached
+        if (isProxy(entity)) return !mc.isCameraDetached()
         return false
     }
 
@@ -110,7 +111,8 @@ object MorphClientState {
     fun displayName(id: String): Component {
         if (id.startsWith("player:")) return Component.literal(id.removePrefix("player:"))
         val key = Identifier.tryParse(id) ?: return Component.literal(id)
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(key).map { it.description }.orElse(Component.literal(id))
+        // 客户端版本比服务器旧时可能没有这种生物，只显示 ID 的名字部分
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(key).map { it.description }.orElse(Component.literal(key.path))
     }
 
     fun currentName(): Component? = self.disguiseId?.let { id -> self.displayName?.let(Component::literal) ?: displayName(id) }

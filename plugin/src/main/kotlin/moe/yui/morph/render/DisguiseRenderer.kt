@@ -5,6 +5,7 @@ import com.github.retrooper.packetevents.event.PacketListenerAbstract
 import com.github.retrooper.packetevents.event.PacketListenerPriority
 import com.github.retrooper.packetevents.event.PacketSendEvent
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType as PeEntityType
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes
 import com.github.retrooper.packetevents.protocol.packettype.PacketType
 import com.github.retrooper.packetevents.protocol.player.Equipment
@@ -188,9 +189,27 @@ class DisguiseRenderer(
         proxies[player.uniqueId]?.let { send(player, listOf(WrapperPlayServerEntityMetadata(it.entityId, data))) }
     }
 
-    /** 发给客户端界面里的预览实体（只存在于客户端，服务器只发元数据）。 */
-    fun sendPreviewMetadata(player: Player, entityId: Int, data: List<EntityData<*>>) {
-        if (data.isNotEmpty()) send(player, listOf(WrapperPlayServerEntityMetadata(entityId, data)))
+    /**
+     * 发给客户端界面里的预览实体（只存在于客户端）。
+     *
+     * [type] 不为 null 时先发一个生成包（客户端 Mod 会拦下，不会真的生成）。服务器装了 ViaVersion / ViaBackwards 时，
+     * Via 只对收到过生成包的实体按类型转换元数据（字段增删、索引平移、新生物替换成旧生物），
+     * 没有它，其他版本的客户端收到的就是错位的元数据。
+     */
+    fun sendPreview(player: Player, entityId: Int, type: PeEntityType?, data: List<EntityData<*>>) {
+        val packets = buildList<PacketWrapper<*>> {
+            if (type != null) {
+                val loc = player.location
+                add(
+                    WrapperPlayServerSpawnEntity(
+                        entityId, Optional.of(UUID.randomUUID()), type,
+                        Vector3d(loc.x, loc.y, loc.z), 0f, 0f, 0f, 0, Optional.empty(),
+                    ),
+                )
+            }
+            if (data.isNotEmpty()) add(WrapperPlayServerEntityMetadata(entityId, data))
+        }
+        if (packets.isNotEmpty()) send(player, packets)
     }
 
     // ---------------- 代理实体（客户端 Mod） ----------------

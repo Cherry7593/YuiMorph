@@ -2,6 +2,7 @@ package moe.yui.morph.client.arm
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
+import moe.yui.morph.client.compat.rotateBy
 import net.minecraft.client.model.geom.ModelPart
 import net.minecraft.world.entity.HumanoidArm
 import org.joml.Quaternionf
@@ -52,14 +53,14 @@ object ArmFit {
 
         // 和 AvatarRenderer.renderHand 一样：肩膀枢轴 + 手臂向外张开 0.1 弧度
         poseStack.translate(sign * -5 * PX, 2 * PX, 0f)
-        poseStack.rotate(Axis.ZP, sign * 0.1f)
+        poseStack.rotateBy(Axis.ZP.rotation(sign * 0.1f))
         profile?.offset?.let { poseStack.translate(sign * it.x * PX, it.y * PX, it.z * PX) }
         // 部件底面中心 → 手臂底面中心 (x = -1, y = 10, z = 0)
         poseStack.translate(sign * -1 * PX, 10 * PX, 0f)
         val s = fit.scale * (profile?.scale ?: 1f)
         poseStack.scale(s, s, s)
         poseStack.translate(-fit.anchor.x, -fit.anchor.y, -fit.anchor.z)
-        rotation?.let { poseStack.rotate(it) }
+        rotation?.let { poseStack.rotateBy(it) }
         return true
     }
 
@@ -67,7 +68,7 @@ object ArmFit {
         val min = Vector3f(Float.POSITIVE_INFINITY)
         val max = Vector3f(Float.NEGATIVE_INFINITY)
         val pose = PoseStack()
-        rotation?.let { pose.rotate(it) }
+        rotation?.let { pose.rotateBy(it) }
         part.getExtentsForGui(pose) { v ->
             min.min(v)
             max.max(v)

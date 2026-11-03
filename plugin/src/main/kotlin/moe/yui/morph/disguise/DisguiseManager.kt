@@ -1,6 +1,7 @@
 package moe.yui.morph.disguise
 
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType as PeEntityType
 import io.github.retrooper.packetevents.util.SpigotConversionUtil
 import moe.yui.morph.Permissions
 import moe.yui.morph.YuiMorphPlugin
@@ -138,10 +139,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
         properties: Map<String, String>,
         profile: DisguiseProfile?,
     ): DisguiseSession {
-        val entityType = when (id) {
-            is DisguiseId.Mob -> SpigotConversionUtil.fromBukkitEntityType(id.type)
-            is DisguiseId.Player -> EntityTypes.PLAYER
-        }
+        val entityType = entityType(id)
         val typeKey = typeKey(id)
         val valid = props.retain(typeKey, properties)
         return DisguiseSession(
@@ -296,6 +294,12 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
     }
 
     companion object {
+        /** 伪装实体在数据包里的类型。 */
+        fun entityType(id: DisguiseId): PeEntityType = when (id) {
+            is DisguiseId.Mob -> SpigotConversionUtil.fromBukkitEntityType(id.type)
+            is DisguiseId.Player -> EntityTypes.PLAYER
+        }
+
         fun typeKey(id: DisguiseId): String = when (id) {
             is DisguiseId.Mob -> id.type.key.asString()
             is DisguiseId.Player -> DisguiseProperties.PLAYER

@@ -2,6 +2,10 @@ package moe.yui.morph.client
 
 import com.mojang.blaze3d.platform.InputConstants
 import moe.yui.morph.client.arm.FirstPersonArm
+import moe.yui.morph.client.compat.openScreen
+import moe.yui.morph.client.compat.overlayMessage
+import moe.yui.morph.client.compat.registerKeyMapping
+import moe.yui.morph.client.compat.registerPlayPayload
 import moe.yui.morph.client.storage.ClientSettings
 import moe.yui.morph.client.storage.ClientStorage
 import moe.yui.morph.client.ui.ActionWheelScreen
@@ -17,11 +21,9 @@ import moe.yui.morph.protocol.Protocol
 import moe.yui.morph.protocol.ProtocolException
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
@@ -47,8 +49,7 @@ object YuiMorphClient : ClientModInitializer {
     }
 
     private fun registerNetworking() {
-        PayloadTypeRegistry.clientboundPlay().register(MorphPayload.TYPE, MorphPayload.CODEC)
-        PayloadTypeRegistry.serverboundPlay().register(MorphPayload.TYPE, MorphPayload.CODEC)
+        registerPlayPayload(MorphPayload.TYPE, MorphPayload.CODEC)
 
         ClientPlayNetworking.registerGlobalReceiver(MorphPayload.TYPE) { payload, _ ->
             try {
@@ -75,9 +76,10 @@ object YuiMorphClient : ClientModInitializer {
     }
 
     private fun registerKeys() {
-        openMenu = KeyMappingHelper.registerKeyMapping(KeyMapping("key.yuimorph.open_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, category))
-        openActions = KeyMappingHelper.registerKeyMapping(KeyMapping("key.yuimorph.actions", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, category))
-        unmorph = KeyMappingHelper.registerKeyMapping(KeyMapping("key.yuimorph.unmorph", InputConstants.Type.KEYBOARD, InputConstants.KEY_DOWN, category))
+        // 不带类型的构造函数就是键盘按键（类型常量在 26.3 改过名）
+        openMenu = registerKeyMapping(KeyMapping("key.yuimorph.open_menu", InputConstants.KEY_N, category))
+        openActions = registerKeyMapping(KeyMapping("key.yuimorph.actions", InputConstants.KEY_G, category))
+        unmorph = registerKeyMapping(KeyMapping("key.yuimorph.unmorph", InputConstants.KEY_DOWN, category))
     }
 
     /** 预览实体引用了创建时的世界，换世界（重生、跨维度）后要重建。 */
@@ -90,12 +92,12 @@ object YuiMorphClient : ClientModInitializer {
             PreviewEntities.clear()
         }
 
-        while (openMenu.consumeClick()) ifAccepted(mc) { mc.gui.setScreen(MorphScreen()) }
+        while (openMenu.consumeClick()) ifAccepted(mc) { mc.openScreen(MorphScreen()) }
         while (openActions.consumeClick()) ifAccepted(mc) {
             when {
-                MorphClientState.self.disguiseId == null -> mc.player?.sendOverlayMessage(Component.translatable("yuimorph.message.not_disguised"))
-                MorphClientState.self.actions.isEmpty() -> mc.player?.sendOverlayMessage(Component.translatable("yuimorph.screen.actions.empty"))
-                else -> mc.gui.setScreen(ActionWheelScreen(openActions))
+                MorphClientState.self.disguiseId == null -> mc.player?.overlayMessage(Component.translatable("yuimorph.message.not_disguised"))
+                MorphClientState.self.actions.isEmpty() -> mc.player?.overlayMessage(Component.translatable("yuimorph.screen.actions.empty"))
+                else -> mc.openScreen(ActionWheelScreen(openActions))
             }
         }
         while (unmorph.consumeClick()) ifAccepted(mc) {
@@ -105,6 +107,6 @@ object YuiMorphClient : ClientModInitializer {
 
     private inline fun ifAccepted(mc: Minecraft, block: () -> Unit) {
         if (MorphClientState.accepted) block()
-        else mc.player?.sendOverlayMessage(Component.translatable("yuimorph.message.server_unsupported"))
+        else mc.player?.overlayMessage(Component.translatable("yuimorph.message.server_unsupported"))
     }
 }

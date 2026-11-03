@@ -13,6 +13,10 @@
       {
         "adapter": "kotlin",
         "value": "moe.yui.morph.gametest.FirstPersonArmGameTest"
+      },
+      {
+        "adapter": "kotlin",
+        "value": "moe.yui.morph.gametest.ServerE2EGameTest"
       }
     ]
   },

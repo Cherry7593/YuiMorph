@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "moe.yui.morph.client.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_${java}",
   "client": [
     "ClientLevelMixin",
     "ClientMannequinAccessor",
@@ -9,15 +9,13 @@
     "EntityRenderDispatcherMixin",
     "EquipmentLayerRendererMixin",
     "FirstPersonHandsMixin",
-    "LevelExtractorMixin",
     "LevelMixin",
     "MannequinAccessor",
-    "PlayerRenderStateMixin",
     "ProxyGuardEntityMixin",
     "ProxyGuardLivingEntityMixin",
     "ProxyRidingHumanoidMixin",
     "ProxyRidingIllagerMixin",
-    "ProxyRidingLivingRendererMixin"
+    "ProxyRidingLivingRendererMixin"${versionMixins}
   ],
   "injectors": {
     "defaultRequire": 1

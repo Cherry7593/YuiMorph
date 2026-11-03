@@ -12,7 +12,7 @@ Minecraft 伪装插件：让玩家伪装成原版生物或其他玩家。服务�
 1. 下载 [最新 Release](https://github.com/Cherry7593/YuiMorph/releases/latest) 中的 `YuiMorph-<版本>.jar`，放入服务端 `plugins/`
 2. 同时安装 [PacketEvents](https://modrinth.com/plugin/packetevents) 2.14.0 或更高版本
 3. 启动服务器，进游戏输入 `/ym` 打开伪装菜单，或 `/ym morph pig`
-4. （可选）客户端安装 `yuimorph-fabric-<版本>.jar`，按 `N` 打开带实时模型的选择界面
+4. （可选）客户端安装和自己游戏版本对应的 `yuimorph-fabric-<版本>+<MC 版本>.jar`，按 `N` 打开带实时模型的选择界面
 
 默认情况下，玩家需要先击杀某种生物（或玩家）才能解锁对应伪装；OP 拥有 `yuimorph.morph.any`，可以直接使用任意伪装。
 
@@ -24,9 +24,12 @@ Minecraft 伪装插件：让玩家伪装成原版生物或其他玩家。服务�
 | Paper | 26.3 | 理论可用（Paper 插件格式，API 26.3），**未完整测试** |
 | PacketEvents | 2.14.0+ | 必需 |
 | Java | 25 | 必需 |
-| Fabric 客户端 Mod（可选） | Minecraft 26.3，Fabric Loader 0.19.5+ | 需要 Fabric API、Fabric Language Kotlin |
+| Fabric 客户端 Mod（可选） | Minecraft 1.21.11 / 26.1–26.1.2 / 26.2 / 26.3，Fabric Loader 0.19.5+ | 需要 Fabric API、Fabric Language Kotlin；1.21.11 用 Java 21，其他版本 Java 25 |
+| ViaVersion + ViaBackwards | 5.12.2+ | 可选，让旧版本客户端进 26.3 服务器 |
 
 不装客户端 Mod 的玩家也能正常伪装和看到别人的伪装。
+
+服务器装了 ViaVersion / ViaBackwards 时，1.21.11–26.2 的客户端装上对应版本的 Mod 也能用全部客户端功能。客户端版本里没有的生物（例如 26.2 的硫磺立方体）会显示成 Via 替换的生物。这需要服务端和客户端都是 0.5.0 或更高版本；服务端仍接受协议 2 的旧客户端（0.4.0），但它们经过 Via 时预览外观可能不对。
 
 ## 功能
 
@@ -142,6 +145,9 @@ ym admin import feathermorph confirm   # 执行导入
 **必须装客户端 Mod 吗？**
 不用。Mod 只提供自身伪装渲染、选择界面、快捷键和 HUD。
 
+**服务器是 26.3，旧版本的客户端能用 Mod 吗？**
+可以。服务器装 ViaVersion + ViaBackwards，客户端装和自己游戏版本对应的 Mod（文件名里的 `+1.21.11`、`+26.1.2`、`+26.2`、`+26.3`）即可。
+
 **能在 Paper 上用吗？**
 插件按 Paper 插件格式编写，理论上可以，但目前只在 Folia 26.3 上测试过。遇到问题欢迎提 Issue。
 
@@ -156,11 +162,22 @@ ym admin import feathermorph confirm   # 执行导入
 
 ## 构建
 
-需要 JDK 25。
+Gradle 本身要跑在 JDK 25 上；1.21.11 的 Mod 用 JDK 21 编译（本机没有时 Gradle 会自动下载）。
 
 ```bash
-./gradlew build          # 所有模块 + 单元测试
-./gradlew :plugin:deploy # 构建插件并拷贝到本地测试服（设置 yuimorph.testServerDir）
+./gradlew build                      # 所有模块、所有 MC 版本的 Mod + 单元测试
+./gradlew :mod:1.21.11:build         # 只构建一个版本的 Mod，产物在 mod/versions/<版本>/build/libs/
+./gradlew collectJar                 # 把所有版本的 Mod jar 收集到 build/libs/mod/
+./gradlew :plugin:deploy             # 构建插件并拷贝到本地测试服（设置 yuimorph.testServerDir）
+./gradlew :mod:26.3:runClientGameTest # 客户端自动化测试（打开游戏窗口，截图在 mod/versions/<版本>/build/run/clientGameTest/screenshots/）
+```
+
+Mod 的多版本用 [Stonecutter](https://stonecutter.kikugie.dev/) 管理：所有版本共用 `mod/src` 里的代码，版本差异写成 `//? if >=26.1 {` 这样的条件注释，纯改名类的差异集中在 `client/compat/Compat.kt`。`mod/src` 按 26.3 书写；IDE 里想看别的版本，用 Gradle 任务 `Set active project to ...` 切换，提交前用 `Reset active project` 切回来。每个版本的 fabric-api 和 Java 版本写在 `mod/versions/<版本>/gradle.properties`。
+
+连真实服务器的端到端测试（服务器离线模式、关闭白名单，给 `Player0` OP），可以用来验证 Via 跨版本：
+
+```bash
+./gradlew :mod:1.21.11:runClientGameTest -Pyuimorph.e2e=localhost:25570
 ```
 
 升级 Minecraft 版本后，需要用新服务端 jar 重新生成实体数据表并跑测试：
