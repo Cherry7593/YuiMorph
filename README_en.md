@@ -81,7 +81,7 @@ Client mod default keys (rebindable): `N` selector, hold `G` action wheel, `Down
 
 ## Configuration
 
-Key options in `plugins/YuiMorph/config.yml`: `unlock-on-kill`, `banned-disguises` (supports `minecraft:@all` / `player:@all`), `disabled-worlds`, `bounding-box.*`, `health-scale.mode`, `mob-aggro.*`, `restore-on-join`, `unmorph-on-death`, `forced-disguise`, `client-mod.enabled`. Client settings live in `config/yuimorph/settings.json`.
+Key options in `plugins/YuiMorph/config.yml`: `unlock-on-kill`, `unlock-on-player-kill` (set `false` so player disguises come only from swaps or admin grants), `banned-disguises` (supports `minecraft:@all` / `player:@all`), `disabled-worlds`, `bounding-box.*`, `health-scale.mode`, `mob-aggro.*`, `restore-on-join`, `unmorph-on-death`, `forced-disguise`, `client-mod.enabled`. Client settings live in `config/yuimorph/settings.json`.
 
 ## Migrating from FeatherMorph
 

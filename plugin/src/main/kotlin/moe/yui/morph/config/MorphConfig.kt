@@ -42,6 +42,8 @@ data class MorphConfig(
     val unlockOnKill: Boolean,
     val bannedDisguises: Set<String>,
     val disabledWorlds: Set<String>,
+    /** 击杀玩家时是否解锁该玩家的伪装（仍需 [unlockOnKill] 开启）。交换、管理员授予不受影响。 */
+    val unlockOnPlayerKill: Boolean = true,
     val skinCacheHours: Long = 24,
     val requestTimeoutSeconds: Int = 60,
     val boundingBox: BoundingBoxConfig = BoundingBoxConfig(),
@@ -61,12 +63,17 @@ data class MorphConfig(
 
     fun isWorldDisabled(worldName: String): Boolean = worldName in disabledWorlds
 
+    /** 击杀某个实体后是否给予解锁。 */
+    fun grantsOnKill(victimIsPlayer: Boolean): Boolean =
+        unlockOnKill && (!victimIsPlayer || unlockOnPlayerKill)
+
     companion object {
         fun load(config: FileConfiguration) = MorphConfig(
             language = config.getString("language", "zh_cn")!!,
             unlockOnKill = config.getBoolean("unlock-on-kill", true),
             bannedDisguises = config.getStringList("banned-disguises").map { it.trim() }.toSet(),
             disabledWorlds = config.getStringList("disabled-worlds").toSet(),
+            unlockOnPlayerKill = config.getBoolean("unlock-on-player-kill", true),
             skinCacheHours = config.getLong("skin-cache-hours", 24).coerceAtLeast(0),
             requestTimeoutSeconds = config.getInt("request-timeout-seconds", 60).coerceIn(5, 3600),
             boundingBox = BoundingBoxConfig(

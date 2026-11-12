@@ -26,6 +26,21 @@ class MorphConfigTest {
     }
 
     @Test
+    fun `击杀解锁可以只对生物生效`() {
+        val c = config()
+        assertTrue(c.grantsOnKill(victimIsPlayer = false))
+        assertTrue(c.grantsOnKill(victimIsPlayer = true))
+
+        val mobsOnly = c.copy(unlockOnPlayerKill = false)
+        assertTrue(mobsOnly.grantsOnKill(victimIsPlayer = false))
+        assertFalse(mobsOnly.grantsOnKill(victimIsPlayer = true))
+
+        val off = c.copy(unlockOnKill = false)
+        assertFalse(off.grantsOnKill(victimIsPlayer = false))
+        assertFalse(off.grantsOnKill(victimIsPlayer = true))
+    }
+
+    @Test
     fun `按分类封禁`() {
         val c = config("player:@all")
         assertTrue(c.isBanned(DisguiseId.Player("anyone")))

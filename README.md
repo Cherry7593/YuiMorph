@@ -115,6 +115,7 @@ Minecraft 伪装插件：让玩家伪装成原版生物或其他玩家。服务�
 | 选项 | 默认 | 说明 |
 |---|---|---|
 | `unlock-on-kill` | `true` | 击杀解锁 |
+| `unlock-on-player-kill` | `true` | 击杀玩家也解锁；设为 `false` 后玩家伪装只能通过交换或管理员授予获得 |
 | `banned-disguises` | 末影龙、凋灵 | 禁用列表，支持 `minecraft:@all` / `player:@all` |
 | `disabled-worlds` | `[]` | 禁止伪装的世界 |
 | `bounding-box.enabled` | `true` | 碰撞箱缩放（范围 `min-scale` 0.25 ～ `max-scale` 2.0） |

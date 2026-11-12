@@ -96,8 +96,8 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
     /** 击杀解锁。事件在死者所在区域线程触发，解锁操作切到击杀者的线程执行。 */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onDeath(event: EntityDeathEvent) {
-        if (!plugin.morphConfig.unlockOnKill) return
         val victim = event.entity
+        if (!plugin.morphConfig.grantsOnKill(victim is Player)) return
         val killer = victim.killer ?: return
         if (killer == victim || NO_GRANT_TAG in victim.scoreboardTags) return
 

@@ -7,6 +7,10 @@ language: zh_cn
 # 带有 `yuimorph_nogrant` 标签的实体不会给予解锁
 unlock-on-kill: true
 
+# 击杀玩家时是否也解锁该玩家的伪装（需要 unlock-on-kill 开启）
+# 设为 false 后只能通过交换（/ym request）或管理员授予获得玩家伪装，已解锁的伪装照常可用
+unlock-on-player-kill: true
+
 # 禁用的伪装，任何人都无法使用
 # 支持 `minecraft:@all` / `player:@all` 禁用整个分类
 banned-disguises:
@@ -71,4 +75,4 @@ client-mod:
   enabled: true
 
 # 请勿修改
-config-version: 5
+config-version: 6
