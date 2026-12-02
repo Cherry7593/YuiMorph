@@ -68,6 +68,20 @@ data class MorphConfig(
         unlockOnKill && (!victimIsPlayer || unlockOnPlayerKill)
 
     companion object {
+        private fun FileConfiguration.boundedDouble(path: String, default: Double, min: Double, max: Double): Double =
+            getDouble(path, default).let { if (it.isNaN()) default else it }.coerceIn(min, max)
+
+        private fun boundingBox(config: FileConfiguration): BoundingBoxConfig {
+            // scale 的合法范围是 0.0625 ~ 16。上下限反写时仍尊重配置的上限。
+            val max = config.boundedDouble("bounding-box.max-scale", 2.0, 0.0625, 16.0)
+            return BoundingBoxConfig(
+                enabled = config.getBoolean("bounding-box.enabled", true),
+                checkSpace = config.getBoolean("bounding-box.check-space", true),
+                minScale = config.boundedDouble("bounding-box.min-scale", 0.25, 0.0625, max),
+                maxScale = max,
+            )
+        }
+
         fun load(config: FileConfiguration) = MorphConfig(
             language = config.getString("language", "zh_cn")!!,
             unlockOnKill = config.getBoolean("unlock-on-kill", true),
@@ -76,20 +90,14 @@ data class MorphConfig(
             unlockOnPlayerKill = config.getBoolean("unlock-on-player-kill", true),
             skinCacheHours = config.getLong("skin-cache-hours", 24).coerceAtLeast(0),
             requestTimeoutSeconds = config.getInt("request-timeout-seconds", 60).coerceIn(5, 3600),
-            boundingBox = BoundingBoxConfig(
-                enabled = config.getBoolean("bounding-box.enabled", true),
-                checkSpace = config.getBoolean("bounding-box.check-space", true),
-                // scale 属性的合法范围是 0.0625 ~ 16
-                minScale = config.getDouble("bounding-box.min-scale", 0.25).coerceIn(0.0625, 16.0),
-                maxScale = config.getDouble("bounding-box.max-scale", 2.0).coerceIn(0.0625, 16.0),
-            ),
+            boundingBox = boundingBox(config),
             healthMode = HealthMode.parse(config.getString("health-scale.mode")),
             mobAggro = MobAggroConfig(
                 enabled = config.getBoolean("mob-aggro.enabled", true),
                 provokeSeconds = config.getInt("mob-aggro.provoke-seconds", 30).coerceIn(0, 3600),
                 bruteIgnoresDisguise = config.getBoolean("mob-aggro.piglin-brute-ignore-disguise", true),
             ),
-            ambientSoundFrequency = config.getDouble("ambient-sound-frequency", 1.0).coerceIn(0.0, 6.0),
+            ambientSoundFrequency = config.boundedDouble("ambient-sound-frequency", 1.0, 0.0, 6.0),
             restoreOnJoin = config.getBoolean("restore-on-join", true),
             unmorphOnDeath = config.getBoolean("unmorph-on-death", false),
             forcedDisguise = config.getString("forced-disguise")?.trim()?.takeIf { it.isNotEmpty() },

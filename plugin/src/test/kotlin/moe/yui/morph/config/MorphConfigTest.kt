@@ -1,6 +1,7 @@
 package moe.yui.morph.config
 
 import moe.yui.morph.disguise.DisguiseId
+import org.bukkit.configuration.file.YamlConfiguration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -38,6 +39,27 @@ class MorphConfigTest {
         val off = c.copy(unlockOnKill = false)
         assertFalse(off.grantsOnKill(victimIsPlayer = false))
         assertFalse(off.grantsOnKill(victimIsPlayer = true))
+    }
+
+    @Test
+    fun `反写的缩放范围不超过配置上限`() {
+        val yaml = YamlConfiguration()
+        yaml.set("bounding-box.min-scale", 4.0)
+        yaml.set("bounding-box.max-scale", 0.5)
+        val box = MorphConfig.load(yaml).boundingBox
+        assertEquals(0.5, box.minScale)
+        assertEquals(0.5, box.maxScale)
+    }
+
+    @Test
+    fun `非数字的缩放与音效频率回落到默认值`() {
+        val yaml = YamlConfiguration()
+        for (key in listOf("bounding-box.min-scale", "bounding-box.max-scale", "ambient-sound-frequency")) {
+            yaml.set(key, Double.NaN)
+        }
+        val c = MorphConfig.load(yaml)
+        assertEquals(BoundingBoxConfig(), c.boundingBox)
+        assertEquals(1.0, c.ambientSoundFrequency)
     }
 
     @Test
