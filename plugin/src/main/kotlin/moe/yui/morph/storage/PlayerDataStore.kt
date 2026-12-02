@@ -56,7 +56,8 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
     /** 阻塞读取磁盘并缓存。只能在异步线程调用（读取排在已提交的写入之后，不会读到旧数据）。 */
     fun load(uuid: UUID): PlayerData = io.submit<PlayerData> { cache.computeIfAbsent(uuid, ::readData) }.get()
 
-    private fun readData(uuid: UUID): PlayerData = read(uuid).let { f -> PlayerData(f.unlocked.orEmpty(), f.properties.orEmpty(), f.current) }
+    private fun readData(uuid: UUID, quarantineCorrupt: Boolean = true): PlayerData =
+        read(uuid, quarantineCorrupt).let { f -> PlayerData(f.unlocked.orEmpty(), f.properties.orEmpty(), f.current) }
 
     /**
      * 修改任意玩家（在线或离线）的数据，阻塞直到写入完成。只能在异步线程调用。
@@ -71,7 +72,7 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
 
     /** 读取玩家数据的副本（在线取内存，离线读磁盘），修改它不会影响实际数据。只能在异步线程调用。 */
     fun peek(uuid: UUID): PlayerData = io.submit<PlayerData> {
-        cache[uuid]?.let { PlayerData(it.unlocked, it.properties, it.current) } ?: readData(uuid)
+        cache[uuid]?.let { PlayerData(it.unlocked, it.properties, it.current) } ?: readData(uuid, quarantineCorrupt = false)
     }.get()
 
     /** 备份整个数据目录，返回备份目录。 */
@@ -84,16 +85,19 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
     private fun snapshot(data: PlayerData) =
         PlayerDataFile(unlocked = data.unlocked.sorted(), properties = data.properties.toSortedMap(), current = data.current)
 
-    private fun read(uuid: UUID): PlayerDataFile {
+    private fun read(uuid: UUID, quarantineCorrupt: Boolean): PlayerDataFile {
         val file = file(uuid)
         if (!file.exists()) return PlayerDataFile()
         return try {
             gson.fromJson(file.readText(Charsets.UTF_8), PlayerDataFile::class.java) ?: PlayerDataFile()
         } catch (e: JsonParseException) {
-            // 损坏的文件改名备份，避免下一次保存时覆盖掉
-            val broken = File(dir, "$uuid.json.broken-${System.currentTimeMillis()}")
-            file.renameTo(broken)
-            logger.log(Level.SEVERE, "玩家数据损坏，已备份为 ${broken.name}", e)
+            if (quarantineCorrupt) {
+                val broken = File(dir, "$uuid.json.broken-${System.currentTimeMillis()}")
+                Files.move(file.toPath(), broken.toPath())
+                logger.log(Level.SEVERE, "玩家数据损坏，已备份为 ${broken.name}", e)
+            } else {
+                logger.log(Level.WARNING, "玩家数据损坏，预览未修改 ${file.name}", e)
+            }
             PlayerDataFile()
         }
     }

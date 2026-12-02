@@ -17,6 +17,27 @@ class PlayerDataStoreTest {
     private fun store() = PlayerDataStore(folder.toFile(), Logger.getLogger("PlayerDataStoreTest"))
 
     @Test
+    fun `导入预览不移动损坏的数据文件，正式加载时才备份`() {
+        val store = store()
+        val dir = folder.resolve("playerdata").toFile()
+        val file = dir.resolve("$uuid.json")
+        val corrupt = "{broken"
+        file.writeText(corrupt)
+        try {
+            assertTrue(store.peek(uuid).unlocked.isEmpty())
+            assertEquals(listOf(file), dir.listFiles()!!.toList())
+            assertEquals(corrupt, file.readText())
+
+            assertTrue(store.load(uuid).unlocked.isEmpty())
+            val backup = dir.listFiles()!!.single()
+            assertTrue(backup.name.startsWith("$uuid.json.broken-"))
+            assertEquals(corrupt, backup.readText())
+        } finally {
+            store.shutdown()
+        }
+    }
+
+    @Test
     fun `下线保存不会覆盖正在导入的解锁，重进读取合并结果`() {
         val store = store()
         val updating = CountDownLatch(1)
