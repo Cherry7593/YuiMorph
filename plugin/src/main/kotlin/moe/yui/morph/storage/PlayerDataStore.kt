@@ -54,7 +54,7 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
     operator fun get(uuid: UUID): PlayerData? = cache[uuid]
 
     /** 阻塞读取磁盘并缓存。只能在异步线程调用（读取排在已提交的写入之后，不会读到旧数据）。 */
-    fun load(uuid: UUID): PlayerData = cache[uuid] ?: io.submit<PlayerData> { cache.computeIfAbsent(uuid, ::readData) }.get()
+    fun load(uuid: UUID): PlayerData = io.submit<PlayerData> { cache.computeIfAbsent(uuid, ::readData) }.get()
 
     private fun readData(uuid: UUID): PlayerData = read(uuid).let { f -> PlayerData(f.unlocked.orEmpty(), f.properties.orEmpty(), f.current) }
 
@@ -100,15 +100,12 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
 
     /** 异步保存玩家当前数据。 */
     fun save(uuid: UUID) {
-        val data = cache[uuid] ?: return
-        val snapshot = snapshot(data)
-        io.execute { write(uuid, snapshot) }
+        io.execute { cache[uuid]?.let { write(uuid, snapshot(it)) } }
     }
 
-    /** 保存并移出缓存（玩家下线时调用）。 */
+    /** 在 IO 队列中移出缓存并保存；此前的导入先完成，此后的登录排在写入之后。 */
     fun unload(uuid: UUID) {
-        save(uuid)
-        cache.remove(uuid)
+        io.execute { cache.remove(uuid)?.let { write(uuid, snapshot(it)) } }
     }
 
     private fun write(uuid: UUID, data: PlayerDataFile) {
@@ -124,7 +121,7 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
 
     /** 插件停用时调用：保存所有在线玩家数据并等待写入完成。 */
     fun shutdown() {
-        cache.keys.forEach(::save)
+        io.execute { cache.forEach { (uuid, data) -> write(uuid, snapshot(data)) } }
         io.shutdown()
         if (!io.awaitTermination(10, TimeUnit.SECONDS)) logger.severe("等待玩家数据写入超时，部分数据可能未保存")
     }
