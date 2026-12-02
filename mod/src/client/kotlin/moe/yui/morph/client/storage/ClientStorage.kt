@@ -34,9 +34,7 @@ object ClientStorage {
 
     /** 进服时调用：按服务器地址切换数据文件。 */
     fun load() {
-        val server = Minecraft.getInstance().currentServer?.ip ?: "singleplayer"
-        val name = server.lowercase().replace(Regex("[^a-z0-9._-]"), "_")
-        val f = File(dir, "$name.json")
+        val f = File(dir, storageFileName(Minecraft.getInstance().currentServer?.ip))
         file = f
         data = try {
             if (f.exists()) gson.fromJson(f.readText(Charsets.UTF_8), Data::class.java) ?: Data() else Data()
