@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -54,7 +55,13 @@ class PlayerDataStore(dataFolder: File, private val logger: Logger) {
     operator fun get(uuid: UUID): PlayerData? = cache[uuid]
 
     /** 阻塞读取磁盘并缓存。只能在异步线程调用（读取排在已提交的写入之后，不会读到旧数据）。 */
-    fun load(uuid: UUID): PlayerData = io.submit<PlayerData> { cache.computeIfAbsent(uuid, ::readData) }.get()
+    fun load(uuid: UUID): PlayerData = loadAsync(uuid).get()
+
+    /** 在调用当下排队，而不是另起一个异步任务稍后排队，保证和下线事件的顺序一致。 */
+    fun loadAsync(uuid: UUID): CompletableFuture<PlayerData> =
+        CompletableFuture.supplyAsync({ cache.computeIfAbsent(uuid, ::readData) }, io).whenComplete { _, error ->
+            if (error != null) logger.log(Level.SEVERE, "加载玩家数据失败：$uuid", error)
+        }
 
     private fun readData(uuid: UUID, quarantineCorrupt: Boolean = true): PlayerData =
         read(uuid, quarantineCorrupt).let { f -> PlayerData(f.unlocked.orEmpty(), f.properties.orEmpty(), f.current) }

@@ -26,7 +26,6 @@ import moe.yui.morph.render.PeMetadata
 import moe.yui.morph.request.RequestManager
 import moe.yui.morph.skin.SkinService
 import moe.yui.morph.storage.PlayerDataStore
-import moe.yui.morph.util.runAsync
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
@@ -96,7 +95,7 @@ class YuiMorphPlugin : JavaPlugin() {
         RootCommand(this, listOf(PlayerCommands(this), ActionCommands(this), RequestCommands(this), AdminCommands(this))).register()
 
         // 插件在玩家在线时启用（例如热重载），补加载数据
-        server.onlinePlayers.forEach { p -> runAsync { store.load(p.uniqueId) } }
+        server.onlinePlayers.forEach { p -> store.loadAsync(p.uniqueId) }
 
         logger.info("YuiMorph ${pluginMeta.version} 已启用（协议版本 ${Protocol.VERSION}，实体布局 ${layouts.size} 种）")
     }

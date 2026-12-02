@@ -4,7 +4,7 @@ import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import moe.yui.morph.Permissions
 import moe.yui.morph.YuiMorphPlugin
 import moe.yui.morph.disguise.DisguiseId
-import moe.yui.morph.util.runAsync
+import moe.yui.morph.storage.PlayerData
 import moe.yui.morph.util.runOnRegion
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -29,25 +29,22 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
     /** 兜底：插件在玩家在线时启用，或者预登录事件被其他插件拦截后又放行。 */
     @EventHandler
     fun onJoin(event: PlayerJoinEvent) {
-        val uuid = event.player.uniqueId
-        if (plugin.store[uuid] == null) plugin.runAsync { plugin.store.load(uuid) }
-        // 补发其他人的玩家伪装档案，否则看不到他们的伪装
-        plugin.renderer.sendProfilesTo(event.player)
-        restoreOrForce(event.player)
+        val player = event.player
+        // 即使预登录命中过缓存，旧连接的退出也可能在两个事件之间排入 IO 队列。
+        plugin.store.loadAsync(player.uniqueId).thenAccept { data ->
+            player.runOnRegion(plugin) { restoreOrForce(player, data) }
+        }
+        plugin.renderer.sendProfilesTo(player)
     }
 
     /** 进服时：强制伪装优先；否则恢复下线前的伪装（仍然检查解锁和权限）。 */
-    private fun restoreOrForce(player: Player) {
-        val data = plugin.store[player.uniqueId]
-        val saved = data?.current?.let(DisguiseId::parse)
-        data?.current = null
+    private fun restoreOrForce(player: Player, data: PlayerData) {
+        val saved = data.current?.let(DisguiseId::parse)
+        data.current = null
         val forced = plugin.morphConfig.forcedDisguise?.let(DisguiseId::parse)
-
-        player.runOnRegion(plugin) {
-            when {
-                forced != null && manager.isForced(player) -> manager.morph(player, forced, force = true)
-                saved != null && plugin.morphConfig.restoreOnJoin -> manager.morph(player, saved)
-            }
+        when {
+            forced != null && manager.isForced(player) -> manager.morph(player, forced, force = true)
+            saved != null && plugin.morphConfig.restoreOnJoin -> manager.morph(player, saved)
         }
     }
 

@@ -1,6 +1,9 @@
 package moe.yui.morph.storage
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -33,6 +36,43 @@ class PlayerDataStoreTest {
             assertTrue(backup.name.startsWith("$uuid.json.broken-"))
             assertEquals(corrupt, backup.readText())
         } finally {
+            store.shutdown()
+        }
+    }
+
+    @Test
+    fun `预登录早于旧连接退出时，进服取到的是退出保存后的数据`() {
+        val store = store()
+        val resume = CountDownLatch(1)
+        try {
+            val old = store.load(uuid)
+            // 新连接的预登录此时仍然看见旧玩家。
+            assertSame(old, store.load(uuid))
+            // 暂停 IO，固定退出与进服事件的顺序，不依赖 sleep。
+            val busy = CountDownLatch(1)
+            val update = CompletableFuture.runAsync {
+                store.update(uuid) {
+                    busy.countDown()
+                    check(resume.await(10, SECONDS))
+                    false
+                }
+            }
+            assertTrue(busy.await(10, SECONDS))
+            old.current = "minecraft:pig"
+            store.unload(uuid)
+            val joining = store.loadAsync(uuid)
+            assertFalse(joining.isDone)
+            resume.countDown()
+            update.get(10, SECONDS)
+            val data = joining.get(10, SECONDS)
+            assertNotSame(old, data)
+            assertSame(data, store[uuid])
+            assertEquals("minecraft:pig", data.current)
+            data.unlocked.add("minecraft:cat")
+            store.unload(uuid)
+            assertTrue("minecraft:cat" in store.load(uuid).unlocked)
+        } finally {
+            resume.countDown()
             store.shutdown()
         }
     }
