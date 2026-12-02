@@ -170,7 +170,8 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
     /** 可用伪装列表变化（解锁、移除、封禁）。 */
     fun syncAvailable(player: Player) {
         if (!isModded(player)) return
-        send(player, S2CUnlockedSync(true, plugin.disguises.available(player).map { it.toString() }, emptyList()))
+        val ids = plugin.disguises.available(player).map { it.toString() }
+        S2CUnlockedSync.fullSync(ids).forEach { send(player, it) }
     }
 
     fun syncAvailableToAll() {

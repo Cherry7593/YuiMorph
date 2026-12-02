@@ -39,6 +39,20 @@ class PacketCodecTest {
     }
 
     @Test
+    fun `完整解锁列表分包后仍可按顺序还原，包括清空旧列表`() {
+        for (count in listOf(0, 1, 4096, 4097, 9000)) {
+            val ids = List(count) { "player:Name$it" }
+            val packets = S2CUnlockedSync.fullSync(ids).map { PacketCodec.decodeS2C(PacketCodec.encode(it)) as S2CUnlockedSync }
+            assertEquals(maxOf(1, (count + 4095) / 4096), packets.size)
+            packets.forEachIndexed { index, packet ->
+                assertEquals(index == 0, packet.full)
+                assertEquals(emptyList<String>(), packet.removed)
+            }
+            assertEquals(ids, packets.flatMap { it.added })
+        }
+    }
+
+    @Test
     fun `拒绝非法数据`() {
         assertThrows<ProtocolException> { PacketCodec.decodeC2S(byteArrayOf()) }
         assertThrows<ProtocolException> { PacketCodec.decodeC2S(byteArrayOf(99)) }

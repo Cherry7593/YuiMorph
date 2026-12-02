@@ -51,6 +51,8 @@ class PacketWriter {
     fun toByteArray(): ByteArray = out.toByteArray()
 }
 
+internal const val MAX_STRING_LIST_SIZE = 4096
+
 /** 只读缓冲区，所有读取都做边界检查，非法数据抛 [ProtocolException]。 */
 class PacketReader(private val data: ByteArray) {
     private var pos = 0
@@ -96,7 +98,7 @@ class PacketReader(private val data: ByteArray) {
 
     fun nullableString(): String? = if (bool()) string() else null
 
-    fun stringList(maxSize: Int = 4096): List<String> {
+    fun stringList(maxSize: Int = MAX_STRING_LIST_SIZE): List<String> {
         val size = length(maxSize)
         return List(size) { string() }
     }

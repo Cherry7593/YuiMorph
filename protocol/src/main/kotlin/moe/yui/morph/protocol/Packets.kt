@@ -98,6 +98,16 @@ data class S2CUnlockedSync(
     val removed: List<String>,
 ) : S2CPacket {
     override fun write(w: PacketWriter) { w.bool(full).stringList(added).stringList(removed) }
+
+    companion object {
+        /** 首包替换旧列表（即使为空），后续包沿用增量格式。 */
+        fun fullSync(ids: List<String>): List<S2CUnlockedSync> {
+            if (ids.size <= MAX_STRING_LIST_SIZE) return listOf(S2CUnlockedSync(true, ids, emptyList()))
+            return ids.chunked(MAX_STRING_LIST_SIZE).mapIndexed { index, chunk ->
+                S2CUnlockedSync(index == 0, chunk, emptyList())
+            }
+        }
+    }
 }
 
 /**
