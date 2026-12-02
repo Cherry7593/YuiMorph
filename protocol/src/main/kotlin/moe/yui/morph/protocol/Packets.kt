@@ -207,7 +207,7 @@ object PacketCodec {
             ID_S2C_SELF_DISGUISE -> S2CSelfDisguise(r.nullableString(), r.nullableString(), r.stringMap(), r.stringList(), r.varInt())
             ID_S2C_PREVIEW -> S2CPreview(
                 r.varInt(), r.string(256), r.varInt(), r.stringMap(),
-                List(r.varInt().also { if (it > 64) throw ProtocolException("属性过多：$it") }) { PropertySpec.read(r) },
+                List(r.length(64)) { PropertySpec.read(r) },
                 r.stringList(),
                 r.skin(),
             )

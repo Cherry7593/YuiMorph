@@ -49,6 +49,27 @@ class PacketCodecTest {
     }
 
     @Test
+    fun `预览属性数量只能在零到上限之间`() {
+        val preview = S2CPreview(1, "minecraft:pig", -2, emptyMap(), emptyList(), emptyList())
+        fun roundTrip(count: Int): S2CPacket {
+            val spec = PropertySpec("x", null, 1)
+            val p = preview.copy(specs = List(count) { spec })
+            return PacketCodec.decodeS2C(PacketCodec.encode(p))
+        }
+        assertEquals(64, (roundTrip(64) as S2CPreview).specs.size)
+        assertThrows<ProtocolException> { roundTrip(65) }
+        val invalidCount = PacketWriter().byte(3).varInt(1).string(preview.disguiseId).varInt(-2)
+            .stringMap(emptyMap()).varInt(-1).toByteArray()
+        assertThrows<ProtocolException> { PacketCodec.decodeS2C(invalidCount) }
+    }
+
+    @Test
+    fun `VarInt 拒绝超出 32 位的高位`() {
+        val overflow = ByteArray(5) { 0x80.toByte() }.also { it[4] = 0x10 }
+        assertThrows<ProtocolException> { PacketReader(overflow).varInt() }
+    }
+
+    @Test
     fun `VarInt 边界值`() {
         listOf(0, 1, 127, 128, 255, 25565, Int.MAX_VALUE, -1, Int.MIN_VALUE).forEach {
             assertEquals(it, PacketReader(PacketWriter().varInt(it).toByteArray()).varInt())

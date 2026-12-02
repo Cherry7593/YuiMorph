@@ -73,14 +73,15 @@ class PacketReader(private val data: ByteArray) {
         var shift = 0
         while (true) {
             val b = byte()
+            // 第五个字节只剩四个有效位；否则左移会截断高位。
+            if (shift == 28 && b > 0x0F) throw ProtocolException("VarInt 超出 32 位")
             result = result or ((b and 0x7F) shl shift)
             if (b and 0x80 == 0) return result
             shift += 7
-            if (shift >= 35) throw ProtocolException("VarInt 过长")
         }
     }
 
-    private fun length(max: Int): Int {
+    internal fun length(max: Int): Int {
         val len = varInt()
         if (len < 0 || len > max || len > remaining) throw ProtocolException("非法长度 $len")
         return len
