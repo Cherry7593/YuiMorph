@@ -4,6 +4,7 @@ import moe.yui.morph.YuiMorphPlugin
 import moe.yui.morph.disguise.DisguiseId
 import moe.yui.morph.i18n.ph
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.Material
 import org.bukkit.entity.EntityType
@@ -16,6 +17,14 @@ import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
+
+internal fun Component.menuText(): Component {
+    // 翻译参数不在 children() 中，但它们也可能含有带样式的文本
+    val text = if (this is TranslatableComponent && arguments().isNotEmpty()) {
+        arguments(arguments().map { (it.value() as? Component)?.menuText() ?: it })
+    } else this
+    return text.decoration(TextDecoration.ITALIC, false).children(children().map { it.menuText() })
+}
 
 /**
  * 箱子界面的伪装选择（给没有装客户端 Mod 的玩家用）。
@@ -30,7 +39,7 @@ class DisguiseMenu private constructor(
 ) : InventoryHolder {
     private var page = 0
     private val pages = maxOf(1, (entries.size + PAGE_SIZE - 1) / PAGE_SIZE)
-    private val inv: Inventory = plugin.server.createInventory(this, SIZE, plugin.messages.get("gui.title"))
+    private val inv: Inventory = plugin.server.createInventory(this, SIZE, plugin.messages.get("gui.title").menuText())
 
     override fun getInventory(): Inventory = inv
 
@@ -42,12 +51,14 @@ class DisguiseMenu private constructor(
         }
         val msg = plugin.messages
         val pageInfo = arrayOf(ph("page", (page + 1).toString()), ph("pages", pages.toString()))
+        val filler = button(Material.BLACK_STAINED_GLASS_PANE, Component.empty())
+        for (slot in PAGE_SIZE until SIZE) inv.setItem(slot, filler)
         if (page > 0) inv.setItem(SLOT_PREV, button(Material.ARROW, msg.get("gui.prev", *pageInfo)))
         if (page < pages - 1) inv.setItem(SLOT_NEXT, button(Material.ARROW, msg.get("gui.next", *pageInfo)))
         inv.setItem(
             SLOT_CENTER,
             if (current != null) button(Material.BARRIER, msg.get("gui.unmorph", ph("disguise", current.displayName())))
-            else button(Material.GRAY_STAINED_GLASS_PANE, msg.get("gui.not-disguised")),
+            else button(Material.BLACK_STAINED_GLASS_PANE, msg.get("gui.not-disguised")),
         )
         if (entries.isEmpty()) inv.setItem(22, button(Material.PAPER, msg.get("gui.empty")))
     }
@@ -77,17 +88,17 @@ class DisguiseMenu private constructor(
             }
         }
         item.editMeta { meta ->
-            meta.displayName(id.displayName().decoration(TextDecoration.ITALIC, false))
+            meta.displayName(id.displayName().menuText())
             val lore = mutableListOf(plugin.messages.get("gui.entry-id", ph("id", id.toString())))
             if (selected) lore += plugin.messages.get("gui.entry-current")
-            meta.lore(lore.map { it.decoration(TextDecoration.ITALIC, false) })
+            meta.lore(lore.map { it.menuText() })
             if (selected) meta.setEnchantmentGlintOverride(true)
         }
         return item
     }
 
     private fun button(material: Material, name: Component) = ItemStack(material).apply {
-        editMeta { it.displayName(name.decoration(TextDecoration.ITALIC, false)) }
+        editMeta { it.displayName(name.menuText()) }
     }
 
     /** 点击和拖动都要取消，防止玩家把图标拿走。 */

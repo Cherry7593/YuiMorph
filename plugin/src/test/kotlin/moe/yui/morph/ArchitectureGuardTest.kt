@@ -5,11 +5,7 @@ import java.nio.file.Paths
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * 基础架构红线守卫（对齐 TSLplugins / mc-plugins 统一标准）：
- * 1. paper-plugin.yml 必须声明 folia-supported: true；
- * 2. 服务端生产 Kotlin 源码零基线禁止调用旧 BukkitScheduler。
- */
+/** 服务端线程与物品界面 API 的源码门禁。 */
 class ArchitectureGuardTest {
 
     @Test
@@ -25,13 +21,24 @@ class ArchitectureGuardTest {
 
     @Test
     fun `production Kotlin never calls legacy BukkitScheduler`() {
-        val srcRoot = Paths.get("src/main/kotlin")
-        assertTrue(Files.isDirectory(srcRoot), "Missing src/main/kotlin")
-
         val forbidden = Regex("""\bBukkit\s*(?:\.|::)\s*getScheduler\b|\b(?:server|getServer\s*\(\s*\))\s*\.\s*(?:get)?[Ss]cheduler\b|\.\s*getScheduler\s*\(\s*\)""")
+        assertNoProductionMatches(forbidden, "禁止使用旧 BukkitScheduler（Folia 不兼容）")
+    }
+
+    @Test
+    fun `production UI uses component metadata and no gray panes`() {
+        assertNoProductionMatches(
+            Regex("""\b(?:setDisplayName|setLore|GRAY_STAINED_GLASS_PANE)\b"""),
+            "物品名称和描述必须用组件 API，底栏请用黑玻璃板",
+        )
+    }
+
+    private fun assertNoProductionMatches(forbidden: Regex, reason: String) {
+        val srcRoot = Paths.get("src/main")
+        assertTrue(Files.isDirectory(srcRoot.resolve("kotlin")), "Missing src/main/kotlin")
         val violations = mutableListOf<String>()
         Files.walk(srcRoot).use { stream ->
-            stream.filter { Files.isRegularFile(it) && it.toString().endsWith(".kt") }
+            stream.filter { Files.isRegularFile(it) && it.toFile().extension in setOf("kt", "java") }
                 .forEach { file ->
                     val text = Files.readString(file)
                     forbidden.findAll(text).forEach { match ->
@@ -40,6 +47,6 @@ class ArchitectureGuardTest {
                     }
                 }
         }
-        assertTrue(violations.isEmpty(), "禁止使用旧 BukkitScheduler（Folia 不兼容）:\n${violations.joinToString("\n")}")
+        assertTrue(violations.isEmpty(), "$reason:\n${violations.joinToString("\n")}")
     }
 }

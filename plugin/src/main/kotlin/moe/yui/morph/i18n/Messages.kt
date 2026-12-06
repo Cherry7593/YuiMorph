@@ -26,7 +26,11 @@ class Messages private constructor(private val yaml: YamlConfiguration) {
     fun raw(key: String): String = yaml.getString(key) ?: key
 
     fun send(target: Audience, key: String, vararg placeholders: TagResolver) {
-        target.sendMessage(prefix.append(get(key, *placeholders)))
+        send(target, get(key, *placeholders))
+    }
+
+    fun send(target: Audience, message: Component) {
+        target.sendMessage(prefix.append(message))
     }
 
     companion object {
