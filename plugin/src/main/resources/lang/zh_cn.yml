@@ -1,26 +1,26 @@
 # YuiMorph 语言文件（MiniMessage 格式：https://docs.advntr.dev/minimessage/format.html）
 # 缺失的键会自动使用插件内置的默认文本
 
-prefix: "<#E2E8F0>≡ <#ff9ecf>YuiMorph</#ff9ecf> » </#E2E8F0>"
+prefix: "<#DDDDDD>≡ <#ff9ecf><bold>YuiMorph</bold></#ff9ecf> » </#DDDDDD>"
 
 morph:
-  success: "<#6FDB8A>你伪装成了 <#ff9ecf><disguise></#ff9ecf></#6FDB8A>"
-  unmorph: "<#6FDB8A>你解除了伪装</#6FDB8A>"
-  not-disguised: "<#9AA3A8>你当前没有伪装</#9AA3A8>"
-  already: "<#9AA3A8>你已经是 <disguise> 了</#9AA3A8>"
-  invalid-id: "<#FF6B6B>无效的伪装：<id></#FF6B6B>"
-  not-unlocked: "<#FF6B6B>你还没有解锁 <disguise></#FF6B6B>"
-  no-permission: "<#FF6B6B>你没有权限伪装成 <disguise></#FF6B6B>"
-  banned: "<#FF6B6B><disguise> 已被服务器禁用</#FF6B6B>"
-  world-disabled: "<#FF6B6B>当前世界不允许伪装</#FF6B6B>"
-  banned-removed: "<#9AA3A8><disguise> 已被服务器禁用，已为你解除伪装</#9AA3A8>"
-  forced: "<#FF6B6B>服务器启用了强制伪装，你不能更换或解除伪装</#FF6B6B>"
-  no-space: "<#FF6B6B>周围空间不足，无法变成 <disguise></#FF6B6B>"
-  death-removed: "<#9AA3A8>你已死亡，伪装已解除</#9AA3A8>"
-  world-disabled-removed: "<#9AA3A8>当前世界不允许伪装，已为你解除伪装</#9AA3A8>"
-  fetching-skin: "<#9AA3A8>正在获取 <name> 的皮肤…</#9AA3A8>"
-  skin-failed: "<#FFC53D>没有获取到 <name> 的皮肤，将使用默认皮肤</#FFC53D>"
-  players-only: "<#FF6B6B>只有玩家才能使用这个命令</#FF6B6B>"
+  success: "<#6FDB8A>✔ 你已伪装成 <#ff9ecf><disguise></#ff9ecf></#6FDB8A>"
+  unmorph: "<#6FDB8A>✔ 已解除伪装</#6FDB8A>"
+  not-disguised: "<#9AA3A8>你现在没有在伪装</#9AA3A8>"
+  already: "<#9AA3A8>你已经是 <#ff9ecf><disguise></#ff9ecf> 了</#9AA3A8>"
+  invalid-id: "<#FF6B6B>✖ 找不到名为 <id> 的伪装</#FF6B6B>"
+  not-unlocked: "<#FF6B6B>✖ 还没有解锁 <disguise>，先去收集吧</#FF6B6B>"
+  no-permission: "<#FF6B6B>✖ 你没有权限伪装成 <disguise></#FF6B6B>"
+  banned: "<#FF6B6B>✖ <disguise> 当前已被禁用</#FF6B6B>"
+  world-disabled: "<#FF6B6B>✖ 当前世界不支持伪装</#FF6B6B>"
+  banned-removed: "<#FFC53D>⚠ <disguise> 已被禁用，已自动为你解除伪装</#FFC53D>"
+  forced: "<#FF6B6B>✖ 当前处于强制伪装状态，暂时不能更换或解除</#FF6B6B>"
+  no-space: "<#FF6B6B>✖ 周围空间不够，暂时变不了 <disguise></#FF6B6B>"
+  death-removed: "<#9AA3A8>你已阵亡，伪装已自动解除</#9AA3A8>"
+  world-disabled-removed: "<#9AA3A8>当前世界不支持伪装，已为你解除伪装</#9AA3A8>"
+  fetching-skin: "<#9AA3A8>正在拉取 <name> 的皮肤…</#9AA3A8>"
+  skin-failed: "<#FFC53D>⚠ 没拿到 <name> 的皮肤，先用默认皮肤顶上啦</#FFC53D>"
+  players-only: "<#FF6B6B>✖ 这个指令只能在游戏里使用</#FF6B6B>"
 
 property:
   not-disguised: "<#9AA3A8>你需要先伪装才能设置属性</#9AA3A8>"
@@ -65,7 +65,7 @@ action:
     stop: "停止"
 
 help:
-  header: "<#E2E8F0>YuiMorph <version> 指令（点击可填入聊天框）：</#E2E8F0>"
+  header: "<#ff9ecf><bold>◆ YuiMorph <version></bold></#ff9ecf> <#9AA3A8>（点击指令即可填入）</#9AA3A8>"
   entry: "<#ff9ecf><usage></#ff9ecf> <#6B7280>-</#6B7280> <#9AA3A8><description></#9AA3A8>"
   open-menu: "打开伪装选择界面"
   morph: "伪装成生物或玩家，例如 pig、player:Notch"
@@ -90,32 +90,32 @@ help:
   admin-reload: "重载配置和语言文件"
 
 unlock:
-  new: "<#6FDB8A>解锁了新伪装：<#ff9ecf><disguise></#ff9ecf></#6FDB8A>"
+  new: "<#6FDB8A>✔ 解锁了新伪装：<#ff9ecf><disguise></#ff9ecf></#6FDB8A>"
 
 gui:
-  title: "选择伪装"
+  title: "<#ff9ecf><bold>◆ 选择伪装</bold></#ff9ecf>"
   prev: "<#E2E8F0>上一页<#9AA3A8>（<page>/<pages>）</#9AA3A8></#E2E8F0>"
   next: "<#E2E8F0>下一页<#9AA3A8>（<page>/<pages>）</#9AA3A8></#E2E8F0>"
   unmorph: "<#FF6B6B>解除伪装</#FF6B6B><#9AA3A8>（当前：<disguise>）</#9AA3A8>"
   not-disguised: "<#9AA3A8>当前没有伪装</#9AA3A8>"
-  empty: "<#9AA3A8>你还没有解锁任何伪装，去击杀生物试试吧</#9AA3A8>"
+  empty: "<#9AA3A8>还没有解锁任何伪装，去击败生物收集看看吧</#9AA3A8>"
   entry-id: "<#6B7280><id></#6B7280>"
   entry-current: "<#ff9ecf>✔ 当前伪装</#ff9ecf>"
 
 request:
-  self: "<#FF6B6B>不能和自己交换伪装</#FF6B6B>"
-  already-exchanged: "<#9AA3A8>你和 <player> 已经交换过伪装了</#9AA3A8>"
-  pending: "<#9AA3A8>你已经向 <player> 发送过请求，请等待对方回应</#9AA3A8>"
-  sent: "<#6FDB8A>已向 <player> 发送交换请求，<seconds> 秒内有效</#6FDB8A>"
-  received: "<#E2E8F0><#ff9ecf><player></#ff9ecf> 想和你交换伪装（<seconds> 秒内有效）</#E2E8F0>"
+  self: "<#FF6B6B>✖ 不能和自己交换伪装</#FF6B6B>"
+  already-exchanged: "<#9AA3A8>你和 <player> 已经交换过伪装啦</#9AA3A8>"
+  pending: "<#9AA3A8>你已经向 <player> 发过请求了，等对方回应吧</#9AA3A8>"
+  sent: "<#6FDB8A>✔ 已向 <#ff9ecf><player></#ff9ecf> 发出交换请求<#9AA3A8>（<seconds> 秒内有效）</#9AA3A8></#6FDB8A>"
+  received: "<#E2E8F0><#ff9ecf><player></#ff9ecf> 想和你交换伪装<#9AA3A8>（<seconds> 秒内有效）</#9AA3A8></#E2E8F0>"
   accept-button: "<#6FDB8A><bold>[接受]</bold></#6FDB8A>"
   deny-button: "<#FF6B6B><bold>[拒绝]</bold></#FF6B6B>"
-  accepted: "<#6FDB8A>你接受了 <player> 的交换请求</#6FDB8A>"
-  accepted-by: "<#6FDB8A><player> 接受了你的交换请求</#6FDB8A>"
-  denied: "<#E2E8F0>你拒绝了 <player> 的交换请求</#E2E8F0>"
+  accepted: "<#6FDB8A>✔ 你接受了 <#ff9ecf><player></#ff9ecf> 的交换请求</#6FDB8A>"
+  accepted-by: "<#6FDB8A>✔ <#ff9ecf><player></#ff9ecf> 接受了你的交换请求</#6FDB8A>"
+  denied: "<#E2E8F0>已拒绝 <player> 的交换请求</#E2E8F0>"
   denied-by: "<#9AA3A8><player> 拒绝了你的交换请求</#9AA3A8>"
-  not-found: "<#FF6B6B>没有来自 <player> 的有效请求</#FF6B6B>"
-  offline: "<#FF6B6B><player> 已经离线</#FF6B6B>"
+  not-found: "<#FF6B6B>✖ 没有来自 <player> 的有效请求</#FF6B6B>"
+  offline: "<#FF6B6B>✖ <player> 已经离线</#FF6B6B>"
 
 admin:
   reloaded: "<#6FDB8A>配置已重载</#6FDB8A>"
