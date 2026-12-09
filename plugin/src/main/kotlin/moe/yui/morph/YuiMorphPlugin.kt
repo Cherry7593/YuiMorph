@@ -88,6 +88,7 @@ class YuiMorphPlugin : JavaPlugin() {
         server.asyncScheduler.runAtFixedRate(this, { requests.purgeExpired(); sounds.purgeExpired(); aggro.purgeExpired() }, 5, 5, TimeUnit.SECONDS)
 
         server.pluginManager.registerEvents(PlayerListener(this), this)
+        server.pluginManager.registerEvents(client, this)
         server.pluginManager.registerEvents(aggro, this)
         server.pluginManager.registerEvents(DisguiseMenu.MenuListener(), this)
         server.pluginManager.registerEvents(sounds, this)

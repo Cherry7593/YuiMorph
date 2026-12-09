@@ -29,6 +29,9 @@ import moe.yui.morph.protocol.S2CSelfDisguise
 import moe.yui.morph.protocol.S2CUnlockedSync
 import moe.yui.morph.util.runOnRegion
 import org.bukkit.entity.Player
+import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerRegisterChannelEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.messaging.PluginMessageListener
@@ -42,13 +45,14 @@ import java.util.logging.Level
  * 客户端进服后发送 [C2SHello]，版本一致时服务端回复接受，并同步可用伪装和自身伪装状态。
  * 没有装 Mod 的玩家完全不受影响。所有对玩家的操作都切到玩家的区域线程执行。
  */
-class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
+class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener, Listener {
     private class ClientState(val modVersion: String, val protocol: Int) {
         var equipmentTask: ScheduledTask? = null
         var lastEquipment: List<ItemStack?> = emptyList()
     }
 
     private val clients = ConcurrentHashMap<UUID, ClientState>()
+    private val handshakeGate = HandshakeGate()
 
     fun register() {
         val messenger = plugin.server.messenger
@@ -57,6 +61,9 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
     }
 
     fun unregister() {
+        clients.values.forEach { it.equipmentTask?.cancel() }
+        clients.clear()
+        handshakeGate.clear()
         plugin.server.messenger.unregisterIncomingPluginChannel(plugin, Protocol.CHANNEL, this)
         plugin.server.messenger.unregisterOutgoingPluginChannel(plugin, Protocol.CHANNEL)
     }
@@ -88,15 +95,29 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
         }
     }
 
+    @EventHandler
+    fun onChannelRegister(event: PlayerRegisterChannelEvent) {
+        if (event.channel != Protocol.CHANNEL) return
+        val player = event.player
+        player.runOnRegion(plugin) {
+            val pending = handshakeGate.onChannelRegistered(player.uniqueId) ?: return@runOnRegion
+            handshake(player, pending)
+        }
+    }
+
     private fun handshake(player: Player, hello: C2SHello) {
+        handshakeGate.onHello(player.uniqueId, hello, Protocol.CHANNEL in player.listeningPluginChannels) ?: return
         val accepted = plugin.morphConfig.clientModEnabled && hello.protocolVersion in Protocol.MIN_VERSION..Protocol.VERSION
         send(player, S2CHello(Protocol.VERSION, accepted, plugin.pluginMeta.version), force = true)
         if (!accepted) {
+            clients.remove(player.uniqueId)?.equipmentTask?.cancel()
+            plugin.renderer.respawnProxy(player, null)
+            plugin.renderer.disableProxy(player.uniqueId)
             plugin.logger.info("${player.name} 的客户端 Mod（${hello.modVersion}，协议 ${hello.protocolVersion}）未启用增强")
             return
         }
         val state = ClientState(hello.modVersion, hello.protocolVersion)
-        clients[player.uniqueId] = state
+        clients.put(player.uniqueId, state)?.equipmentTask?.cancel()
         plugin.renderer.enableProxy(player)
         syncAvailable(player)
         val current = plugin.disguises.current(player)
@@ -195,6 +216,7 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
     }
 
     fun onQuit(uuid: UUID) {
+        handshakeGate.onQuit(uuid)
         clients.remove(uuid)?.equipmentTask?.cancel()
         plugin.renderer.disableProxy(uuid)
     }
@@ -208,5 +230,34 @@ class ClientBridge(private val plugin: YuiMorphPlugin) : PluginMessageListener {
             EquipmentSlot.HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.FEET,
             EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD,
         )
+    }
+}
+
+/**
+ * 协调 `C2SHello` 与插件频道注册的到达顺序。
+ *
+ * Bukkit 的 `sendPluginMessage` 会在客户端尚未注册目标频道时静默丢包，而 PacketEvents 会直接发出代理实体。
+ * 因此必须等 [Protocol.CHANNEL] 已出现在 `listeningPluginChannels` 后才完成握手与代理初始化。
+ */
+internal class HandshakeGate {
+    private val pending = ConcurrentHashMap<UUID, C2SHello>()
+
+    fun onHello(uuid: UUID, hello: C2SHello, channelRegistered: Boolean): C2SHello? {
+        if (!channelRegistered) {
+            pending[uuid] = hello
+            return null
+        }
+        pending.remove(uuid)
+        return hello
+    }
+
+    fun onChannelRegistered(uuid: UUID): C2SHello? = pending.remove(uuid)
+
+    fun onQuit(uuid: UUID) {
+        pending.remove(uuid)
+    }
+
+    fun clear() {
+        pending.clear()
     }
 }
