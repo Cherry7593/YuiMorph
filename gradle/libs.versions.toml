@@ -3,6 +3,7 @@ kotlin = "2.4.21"
 shadow = "9.6.1"
 folia = "26.3.build.3-alpha"
 packetevents = "2.14.0"
+bstats = "3.2.1"
 # Minecraft 和 fabric-api 的版本按 Mod 节点区分，见 mod/versions/<版本>/gradle.properties
 fabric-loom = "1.19.1"
 fabric-loader = "0.19.5"
@@ -12,6 +13,7 @@ junit = "5.13.4"
 [libraries]
 folia-api = { module = "dev.folia:folia-api", version.ref = "folia" }
 packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
+bstats-bukkit = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabric-kotlin = { module = "net.fabricmc:fabric-language-kotlin", version.ref = "fabric-kotlin" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

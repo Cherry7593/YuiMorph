@@ -26,6 +26,7 @@ import moe.yui.morph.render.PeMetadata
 import moe.yui.morph.request.RequestManager
 import moe.yui.morph.skin.SkinService
 import moe.yui.morph.storage.PlayerDataStore
+import org.bstats.bukkit.Metrics
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
@@ -65,6 +66,8 @@ class YuiMorphPlugin : JavaPlugin() {
         private set
     val importer by lazy { FeatherMorphImporter(this) }
 
+    private var metrics: Metrics? = null
+
     override fun onEnable() {
         saveDefaultConfig()
         reload()
@@ -98,10 +101,13 @@ class YuiMorphPlugin : JavaPlugin() {
         // 插件在玩家在线时启用（例如热重载），补加载数据
         server.onlinePlayers.forEach { p -> store.loadAsync(p.uniqueId) }
 
+        metrics = Metrics(this, 36131)
         logger.info("YuiMorph ${pluginMeta.version} 已启用（协议版本 ${Protocol.VERSION}，实体布局 ${layouts.size} 种）")
     }
 
     override fun onDisable() {
+        metrics?.shutdown()
+        metrics = null
         if (::client.isInitialized) client.unregister()
         if (::renderer.isInitialized) {
             restoreAll()

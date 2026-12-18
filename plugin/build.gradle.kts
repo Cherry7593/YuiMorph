@@ -11,6 +11,7 @@ dependencies {
 
     implementation(project(":protocol"))
     implementation(kotlin("stdlib"))
+    implementation(libs.bstats.bukkit)
 
     testImplementation(libs.folia.api)
     testImplementation(platform(libs.junit.bom))
@@ -32,6 +33,7 @@ tasks.shadowJar {
     archiveClassifier = ""
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true
+    relocate("org.bstats", "moe.yui.morph.libs.bstats")
     // 重定位 Kotlin，避免和服务器上其他 Kotlin 插件冲突
     relocate("kotlin", "moe.yui.morph.libs.kotlin")
     relocate("org.intellij.lang.annotations", "moe.yui.morph.libs.annotations.intellij")

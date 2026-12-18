@@ -1,3 +1,5 @@
+<p><img src="docs/icon.svg" alt="YuiMorph" width="64" height="64" /></p>
+
 # YuiMorph
 
 English | [中文](README.md)

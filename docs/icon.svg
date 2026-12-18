@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke-linejoin="miter">
+  <path d="M10 1.5H62.5V54L54 62.5H1.5V10Z" fill="#fafafa" stroke="#cfd3dc" stroke-width="1.5" />
+  <path d="M55 1.5H62.5V9M1.5 55V62.5H9" fill="none" stroke="#1e2026" stroke-width="2" />
+  <!-- 左侧原始实体方块头像 -->
+  <rect x="13" y="16" width="23" height="23" fill="#1e2026" />
+  <rect x="17.5" y="22.5" width="4" height="4" fill="#fafafa" />
+  <rect x="26.5" y="22.5" width="4" height="4" fill="#fafafa" />
+  <!-- 右下伪装线框叠影 -->
+  <rect x="28" y="26" width="23" height="23" fill="#fafafa" fill-opacity="0.92" stroke="#1e2026" stroke-width="2.2" />
+  <path d="M33 34H37M42 34H46" stroke="#1e2026" stroke-width="2.4" stroke-linecap="square" />
+  <path d="M36 41.5H43" stroke="#1e2026" stroke-width="2" />
+  <!-- 重叠变形交汇点：青碧核心 -->
+  <rect x="28" y="26" width="8" height="13" fill="#14b8a6" />
+  <!-- 变身切角提示标 -->
+  <path d="M43 14H51V22" stroke="#14b8a6" stroke-width="2.2" />
+  <path d="M21 50H13V42" stroke="#14b8a6" stroke-width="2.2" />
+</svg>
