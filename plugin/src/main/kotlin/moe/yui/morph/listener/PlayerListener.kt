@@ -16,6 +16,7 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import java.util.logging.Level
 
 class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
     private val manager get() = plugin.disguises
@@ -39,6 +40,7 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
 
     /** 进服时：强制伪装优先；否则恢复下线前的伪装（仍然检查解锁和权限）。 */
     private fun restoreOrForce(player: Player, data: PlayerData) {
+        if (!manager.drain.accepting) return
         val saved = data.current?.let(DisguiseId::parse)
         data.current = null
         val forced = plugin.morphConfig.forcedDisguise?.let(DisguiseId::parse)
@@ -50,12 +52,24 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onQuit(event: PlayerQuitEvent) {
-        plugin.store[event.player.uniqueId]?.current = manager.current(event.player)?.disguise?.toString()
-        manager.onQuit(event.player)
-        plugin.requests.onQuit(event.player.uniqueId)
-        plugin.sounds.onQuit(event.player.uniqueId)
-        plugin.client.onQuit(event.player.uniqueId)
-        plugin.store.unload(event.player.uniqueId)
+        val player = event.player
+        val id = player.uniqueId
+        // 单项清理失败不能阻断后续清理和存档。
+        fun cleanup(step: String, action: () -> Unit) {
+            try {
+                action()
+            } catch (e: Exception) {
+                plugin.logger.log(Level.WARNING, "玩家 $id 退出时${step}失败", e)
+            }
+        }
+        // 排空完成到正式注销之间下线，不要用空会话覆盖刚保存的伪装。
+        val session = manager.current(player)
+        if (session != null || manager.drain.accepting) plugin.store[id]?.current = session?.disguise?.toString()
+        cleanup("恢复伪装") { manager.onQuit(player) }
+        cleanup("清理请求") { plugin.requests.onQuit(id) }
+        cleanup("清理音效") { plugin.sounds.onQuit(id) }
+        cleanup("清理客户端") { plugin.client.onQuit(id) }
+        cleanup("保存数据") { plugin.store.unload(id) }
     }
 
     /** 重生后玩家属性会重建，重新应用碰撞箱和血量。 */

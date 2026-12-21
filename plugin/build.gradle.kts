@@ -14,6 +14,7 @@ dependencies {
     implementation(libs.bstats.bukkit)
 
     testImplementation(libs.folia.api)
+    testRuntimeOnly(libs.packetevents.spigot) // 反射探测插件主类时需要解析 DisguiseRenderer 的父类
     testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

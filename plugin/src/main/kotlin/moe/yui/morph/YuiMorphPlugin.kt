@@ -31,8 +31,8 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 import java.io.InputStreamReader
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
-import java.util.logging.Level
 
 class YuiMorphPlugin : JavaPlugin() {
     /** 配置和语言是不可变快照，重载时整体替换，任意线程可读。 */
@@ -105,33 +105,23 @@ class YuiMorphPlugin : JavaPlugin() {
         logger.info("YuiMorph ${pluginMeta.version} 已启用（协议版本 ${Protocol.VERSION}，实体布局 ${layouts.size} 种）")
     }
 
+    /** YuiReloader 在全局线程反射调用；返回屏障，不阻塞调用线程。 */
+    fun prepareHotUnload(): CompletableFuture<Boolean> {
+        if (!isEnabled || !::disguises.isInitialized) {
+            logger.warning("插件未启用或尚未初始化，拒绝热卸载")
+            return CompletableFuture.completedFuture(false)
+        }
+        return disguises.drain.prepare()
+    }
+
     override fun onDisable() {
         metrics?.shutdown()
         metrics = null
+        if (::disguises.isInitialized) disguises.drain.stop()
         if (::client.isInitialized) client.unregister()
-        if (::renderer.isInitialized) {
-            restoreAll()
-            renderer.unregister()
-        }
+        if (::renderer.isInitialized) renderer.unregister()
         if (::skins.isInitialized) skins.shutdown()
         if (::store.isInitialized) store.shutdown()
-    }
-
-    /**
-     * 停用时尽量把伪装中的玩家恢复成本体。
-     * Folia 停用阶段不能调度区域任务，只能在当前线程尽力而为；失败时玩家重进或换区块即可恢复。
-     */
-    private fun restoreAll() {
-        for (session in disguises.sessions.all().toList()) {
-            val player = server.getPlayer(session.playerId) ?: continue
-            // 记住伪装，服务器重启 / 插件重载后恢复
-            store[player.uniqueId]?.current = session.disguise.toString()
-            try {
-                disguises.unmorph(player, silent = true, force = true)
-            } catch (e: Exception) {
-                logger.log(Level.FINE, "停用时恢复 ${player.name} 失败", e)
-            }
-        }
     }
 
     /**
