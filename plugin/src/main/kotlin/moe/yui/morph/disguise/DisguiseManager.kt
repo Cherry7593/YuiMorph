@@ -11,6 +11,7 @@ import moe.yui.morph.i18n.ph
 import moe.yui.morph.render.PeMetadata
 import moe.yui.morph.skin.ResolvedSkin
 import moe.yui.morph.util.runOnRegion
+import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -23,6 +24,15 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class DisguiseManager(private val plugin: YuiMorphPlugin) {
     val sessions = SessionRegistry()
+    internal val drain = DisguiseDrain<Player>(
+        logger = plugin.logger,
+        activeIds = { sessions.all().map { it.playerId } },
+        findPlayer = plugin.server::getPlayer,
+        schedule = { player, run, retired -> player.scheduler.run(plugin, { run.run() }, retired) != null },
+        owned = Bukkit::isOwnedByCurrentRegion,
+        remember = { id -> sessions[id]?.let { plugin.store[id]?.current = it.disguise.toString() } },
+        restore = { player -> current(player) == null || unmorph(player, silent = true, force = true) },
+    )
 
     /** 玩家伪装需要异步获取皮肤；记录每个玩家最新一次请求，过期的结果直接丢弃。 */
     private val requestSeq = AtomicLong()
@@ -60,6 +70,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
      * 已经是这个伪装时，带属性的请求会直接更新属性。
      */
     fun morph(player: Player, id: DisguiseId, force: Boolean = false, properties: Map<String, String>? = null): Boolean {
+        if (!drain.accepting) return false
         val name = ph("disguise", id.displayName())
 
         if (!force) {
@@ -88,7 +99,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
             if (id is DisguiseId.Player && requested[PropertyDefs.SKIN] != current.properties[PropertyDefs.SKIN]) {
                 morphAsPlayer(player, id, requested)
             } else {
-                activate(player, buildSession(player, id, requested, current.profile))
+                if (!activate(player, buildSession(player, id, requested, current.profile))) return false
                 msg.send(player, "morph.success", name)
             }
             return true
@@ -102,7 +113,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
         when (id) {
             is DisguiseId.Mob -> {
                 pending.remove(player.uniqueId)
-                activate(player, buildSession(player, id, saved, null))
+                if (!activate(player, buildSession(player, id, saved, null))) return false
                 msg.send(player, "morph.success", name)
             }
             is DisguiseId.Player -> morphAsPlayer(player, id, saved)
@@ -127,7 +138,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
                 // 用 Mojang 返回的正确大小写作为显示名
                 val shown = if (skinName.equals(id.name, ignoreCase = true)) DisguiseId.Player(skin.name) else id
                 val profile = DisguiseProfile(virtualUuid(player.uniqueId, shown.name, skinName), shown.name, skin.skin)
-                activate(player, buildSession(player, shown, properties, profile))
+                if (!activate(player, buildSession(player, shown, properties, profile))) return@runOnRegion
                 msg.send(player, "morph.success", ph("disguise", shown.displayName()))
             }
         }
@@ -153,13 +164,14 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
         )
     }
 
-    private fun activate(player: Player, session: DisguiseSession) {
-        plugin.actions.forget(player)
+    private fun activate(player: Player, session: DisguiseSession): Boolean {
         val old = current(player)
-        sessions.put(session)
+        if (!drain.publish { sessions.put(session) }) return false
+        plugin.actions.forget(player)
         plugin.renderer.apply(player, old, session)
         plugin.effects.apply(player, session)
         plugin.client.onDisguiseChanged(player, session)
+        return true
     }
 
     /** 解除伪装。没有伪装时返回 false。[force] 为 true 时无视强制伪装（管理员、死亡等）。 */
@@ -170,14 +182,16 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
         }
         val hadPending = pending.remove(player.uniqueId) != null
         plugin.actions.forget(player)
-        val old = sessions.remove(player.uniqueId)
+        val old = current(player)
         if (old == null) {
             if (!silent && !hadPending) msg.send(player, "morph.not-disguised")
             return hadPending
         }
-        plugin.renderer.apply(player, old, null)
         plugin.effects.clear(player)
+        plugin.renderer.apply(player, old, null)
         plugin.client.onDisguiseChanged(player, null)
+        // 全部恢复成功才移除；中途抛错时保留会话，避免下一次排空误报成功。
+        sessions.remove(player.uniqueId)
         if (!silent) msg.send(player, "morph.unmorph")
         return true
     }
@@ -189,6 +203,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
      * 校验失败时已经给玩家发送了原因。
      */
     fun setProperty(player: Player, key: String, value: String?): Boolean {
+        if (!drain.accepting) return false
         val session = current(player) ?: run {
             msg.send(player, "property.not-disguised")
             return false
@@ -219,7 +234,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
             // 换皮肤需要重新获取档案
             morphAsPlayer(player, session.disguise as DisguiseId.Player, updated)
         } else {
-            activate(player, buildSession(player, session.disguise, updated, session.profile))
+            if (!activate(player, buildSession(player, session.disguise, updated, session.profile))) return false
         }
         val key2 = if (value == null) "property.reset" else "property.set"
         msg.send(player, key2, ph("key", propKey.name), ph("value", updated[propKey.name] ?: ""))
@@ -282,9 +297,14 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
     fun onQuit(player: Player) {
         pending.remove(player.uniqueId)
         plugin.actions.forget(player)
+        if (current(player) == null) return
         // 在玩家存档之前恢复血量上限，避免下次进服时血量被截断
-        plugin.effects.clear(player)
-        sessions.remove(player.uniqueId)?.profile?.let(plugin.renderer::broadcastProfileRemoval)
+        try {
+            if (Bukkit.isOwnedByCurrentRegion(player)) plugin.effects.clear(player)
+            else plugin.logger.warning("退出时不在玩家所属区域，跳过属性恢复：${player.uniqueId}")
+        } finally {
+            sessions.remove(player.uniqueId)?.profile?.let(plugin.renderer::broadcastProfileRemoval)
+        }
     }
 
     /** 玩家重生 / 换世界后 entity id 可能变化，重新登记。 */
