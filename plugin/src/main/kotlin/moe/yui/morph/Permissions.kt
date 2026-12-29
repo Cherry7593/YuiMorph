@@ -19,6 +19,7 @@ object Permissions {
     const val REQUEST_SEND = "yuimorph.request.send"
     const val REQUEST_ACCEPT = "yuimorph.request.accept"
     const val REQUEST_DENY = "yuimorph.request.deny"
+    const val REQUEST_REVOKE = "yuimorph.request.revoke"
 
     private const val MORPH_AS = "yuimorph.morph.as."
 

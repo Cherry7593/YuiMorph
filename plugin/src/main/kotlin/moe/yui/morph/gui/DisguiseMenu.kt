@@ -1,5 +1,6 @@
 package moe.yui.morph.gui
 
+import moe.yui.morph.Permissions
 import moe.yui.morph.YuiMorphPlugin
 import moe.yui.morph.disguise.DisguiseId
 import moe.yui.morph.i18n.ph
@@ -46,8 +47,10 @@ class DisguiseMenu private constructor(
     private fun render() {
         inv.clear()
         val current = plugin.disguises.current(player)?.disguise
+        val revocable = if (!player.hasPermission(Permissions.REQUEST_REVOKE)) emptySet()
+        else plugin.requests.revocableNames(player.uniqueId).mapTo(HashSet()) { it.lowercase() }
         entries.drop(page * PAGE_SIZE).take(PAGE_SIZE).forEachIndexed { slot, id ->
-            inv.setItem(slot, icon(id, selected = id == current))
+            inv.setItem(slot, icon(id, selected = id == current, revocable = id is DisguiseId.Player && id.name.lowercase() in revocable))
         }
         val msg = plugin.messages
         val pageInfo = arrayOf(ph("page", (page + 1).toString()), ph("pages", pages.toString()))
@@ -63,7 +66,7 @@ class DisguiseMenu private constructor(
         if (entries.isEmpty()) inv.setItem(22, button(Material.PAPER, msg.get("gui.empty")))
     }
 
-    private fun click(slot: Int) {
+    private fun click(slot: Int, rightClick: Boolean) {
         when (slot) {
             SLOT_PREV -> if (page > 0) { page--; render() }
             SLOT_NEXT -> if (page < pages - 1) { page++; render() }
@@ -74,12 +77,16 @@ class DisguiseMenu private constructor(
             in 0 until PAGE_SIZE -> {
                 val id = entries.getOrNull(page * PAGE_SIZE + slot) ?: return
                 player.closeInventory()
-                plugin.disguises.morph(player, id)
+                if (rightClick && id is DisguiseId.Player && player.hasPermission(Permissions.REQUEST_REVOKE)) {
+                    plugin.requests.askRevoke(player, id.name)
+                } else {
+                    plugin.disguises.morph(player, id)
+                }
             }
         }
     }
 
-    private fun icon(id: DisguiseId, selected: Boolean): ItemStack {
+    private fun icon(id: DisguiseId, selected: Boolean, revocable: Boolean): ItemStack {
         val item = when (id) {
             is DisguiseId.Mob -> ItemStack(iconMaterial(id.type))
             is DisguiseId.Player -> ItemStack(Material.PLAYER_HEAD).apply {
@@ -91,6 +98,7 @@ class DisguiseMenu private constructor(
             meta.displayName(id.displayName().menuText())
             val lore = mutableListOf(plugin.messages.get("gui.entry-id", ph("id", id.toString())))
             if (selected) lore += plugin.messages.get("gui.entry-current")
+            if (revocable) lore += plugin.messages.get("gui.entry-revoke")
             meta.lore(lore.map { it.menuText() })
             if (selected) meta.setEnchantmentGlintOverride(true)
         }
@@ -107,7 +115,7 @@ class DisguiseMenu private constructor(
         fun onClick(event: InventoryClickEvent) {
             val menu = event.view.topInventory.holder as? DisguiseMenu ?: return
             event.isCancelled = true
-            if (event.clickedInventory == event.view.topInventory) menu.click(event.slot)
+            if (event.clickedInventory == event.view.topInventory) menu.click(event.slot, event.isRightClick)
         }
 
         @EventHandler(ignoreCancelled = true)

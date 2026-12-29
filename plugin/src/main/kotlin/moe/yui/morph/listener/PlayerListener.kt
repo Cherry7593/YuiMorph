@@ -41,6 +41,8 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
     /** 进服时：强制伪装优先；否则恢复下线前的伪装（仍然检查解锁和权限）。 */
     private fun restoreOrForce(player: Player, data: PlayerData) {
         if (!manager.drain.accepting) return
+        // 登录途中被解除的交换已经清掉了恢复记录，这里没有旧会话要收回
+        data.revoking.clear()
         val saved = data.current?.let(DisguiseId::parse)
         data.current = null
         val forced = plugin.morphConfig.forcedDisguise?.let(DisguiseId::parse)

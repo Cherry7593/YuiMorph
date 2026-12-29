@@ -28,7 +28,7 @@ class PlayerCopyGuardTest {
         messages("version", "help.header")
         messages("description usage", "help.entry")
         messages("page pages", "gui.prev gui.next")
-        messages("player", "request.already-exchanged request.pending request.accepted request.accepted-by request.denied request.denied-by request.not-found request.offline admin.force-unmorphed admin.query-none admin.lookup-empty")
+        messages("player", "request.already-exchanged request.pending request.accepted request.accepted-by request.denied request.denied-by request.not-found request.offline request.revoke-confirm request.revoked request.revoked-by admin.force-unmorphed admin.query-none admin.lookup-empty")
         messages("player seconds", "request.sent request.received")
         messages("disguise player", "admin.granted admin.already-granted admin.revoked admin.not-granted admin.forced")
         messages("banned disguised version", "admin.status")

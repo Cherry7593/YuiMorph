@@ -119,7 +119,7 @@ class AdminCommands(plugin: YuiMorphPlugin) : CommandModule(plugin) {
     }
 
     private fun lookup(sender: CommandSender, target: Player) {
-        val unlocked = plugin.store[target.uniqueId]?.unlocked.orEmpty().sorted()
+        val unlocked = plugin.store[target.uniqueId]?.usable().orEmpty().sorted()
         if (unlocked.isEmpty()) return msg.send(sender, "admin.lookup-empty", ph("player", target.name))
         val names = unlocked.map { raw -> DisguiseId.parse(raw)?.displayName() ?: Component.text(raw) }
         msg.send(

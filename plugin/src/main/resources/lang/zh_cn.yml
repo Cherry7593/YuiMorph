@@ -75,6 +75,7 @@ help:
   request-send: "向玩家发送伪装交换请求"
   request-accept: "接受交换请求"
   request-deny: "拒绝交换请求"
+  request-revoke: "解除与指定玩家的伪装交换"
   admin-status: "插件状态"
   admin-query: "查看玩家当前的伪装"
   admin-queryall: "列出所有正在伪装的玩家"
@@ -101,6 +102,7 @@ gui:
   empty: "<#9AA3A8>还没有解锁任何伪装，去击败生物收集看看吧</#9AA3A8>"
   entry-id: "<#6B7280><id></#6B7280>"
   entry-current: "<#ff9ecf>✔ 当前伪装</#ff9ecf>"
+  entry-revoke: "<#9AA3A8>右键解除交换</#9AA3A8>"
 
 request:
   self: "<#FF6B6B>✖ 不能和自己交换伪装</#FF6B6B>"
@@ -116,6 +118,18 @@ request:
   denied-by: "<#9AA3A8><player> 拒绝了你的交换请求</#9AA3A8>"
   not-found: "<#FF6B6B>✖ 没有来自 <player> 的有效请求</#FF6B6B>"
   offline: "<#FF6B6B>✖ <player> 已经离线</#FF6B6B>"
+  revoke-confirm: "<#E2E8F0>确定解除与 <#ff9ecf><player></#ff9ecf> 的伪装交换吗？</#E2E8F0>"
+  revoke-notice: "<#9AA3A8>解除后，双方需要重新交换才能使用彼此的伪装</#9AA3A8>"
+  revoke-legacy: "<#FFC53D>⚠ 旧记录无法区分来源，原有赠送也可能暂停</#FFC53D>"
+  revoke-confirm-button: "<#FF6B6B><bold>[确认解除]</bold></#FF6B6B>"
+  revoke-cancel-button: "<#9AA3A8><bold>[取消]</bold></#9AA3A8>"
+  revoked: "<#6FDB8A>✔ 已解除你和 <#ff9ecf><player></#ff9ecf> 的伪装交换</#6FDB8A>"
+  revoked-by: "<#E2E8F0><#ff9ecf><player></#ff9ecf> 已解除与你的伪装交换</#E2E8F0>"
+  revoke-kept: "<#9AA3A8>单独授予的伪装仍可使用</#9AA3A8>"
+  revoke-none: "<#9AA3A8>没有可解除的交换记录</#9AA3A8>"
+  revoke-unclear: "<#FF6B6B>✖ 无法确认对方身份，请联系管理员</#FF6B6B>"
+  revoke-expired: "<#FFC53D>⚠ 操作已过期，请重新确认</#FFC53D>"
+  save-failed: "<#FF6B6B>✖ 保存失败，请稍后再试</#FF6B6B>"
 
 admin:
   reloaded: "<#6FDB8A>配置已重载</#6FDB8A>"
