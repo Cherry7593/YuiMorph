@@ -4,6 +4,7 @@ import moe.yui.morph.YuiMorphPlugin
 import moe.yui.morph.disguise.DisguiseId
 import moe.yui.morph.disguise.DisguiseManager
 import moe.yui.morph.storage.PlayerData
+import moe.yui.morph.storage.PlayerData.Companion.containsId
 import moe.yui.morph.util.runOnRegion
 import java.io.File
 import java.time.LocalDateTime
@@ -107,21 +108,13 @@ class FeatherMorphImporter(private val plugin: YuiMorphPlugin) {
 
     /** 把一个 FeatherMorph 玩家合并进 YuiMorph 数据。 */
     private fun merge(data: PlayerData, fm: FeatherMorphPlayer): MergeResult {
-        var added = 0
-        for (id in fm.unlocked) {
-            val isPlayer = id.startsWith("player:")
-            val exists = if (isPlayer) data.unlocked.any { it.equals(id, ignoreCase = true) } else id in data.unlocked
-            if (!exists && data.unlocked.add(id)) added++
-        }
+        val added = data.importUnlocked(fm.unlocked)
 
         var restored = false
         var propsImported = false
         val saved = fm.savedDisguise?.let(DisguiseId::parse)
         if (saved != null) {
-            if (data.current == null) {
-                data.current = saved.toString()
-                restored = true
-            }
+            restored = data.importCurrent(saved.toString())
             val key = if (saved is DisguiseId.Player) saved.toString().lowercase() else saved.toString()
             val mapped = plugin.properties.retain(DisguiseManager.typeKey(saved), FeatherMorphFormat.mapProperties(fm.savedProperties))
             if (mapped.isNotEmpty() && data.properties[key].isNullOrEmpty()) {
@@ -131,4 +124,16 @@ class FeatherMorphImporter(private val plugin: YuiMorphPlugin) {
         }
         return MergeResult(added, restored, propsImported)
     }
+}
+
+/** 合并解锁，返回新增数量。解除交换时暂停的记录也算已有，重复导入不会把它恢复。 */
+internal fun PlayerData.importUnlocked(ids: Collection<String>): Int = ids.count { id ->
+    !unlocked.containsId(id) && !suspended.containsId(id) && unlocked.add(id)
+}
+
+/** 没有下线伪装时写入。已暂停且没有其他授权的不写，否则重进时可能又恢复。 */
+internal fun PlayerData.importCurrent(id: String): Boolean {
+    if (current != null || (suspended.containsId(id) && !isUnlocked(id))) return false
+    current = id
+    return true
 }

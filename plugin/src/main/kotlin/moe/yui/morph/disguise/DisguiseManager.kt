@@ -9,13 +9,12 @@ import moe.yui.morph.disguise.property.DisguiseProperties
 import moe.yui.morph.disguise.property.PropertyDefs
 import moe.yui.morph.i18n.ph
 import moe.yui.morph.render.PeMetadata
+import moe.yui.morph.request.finishRevoking
 import moe.yui.morph.skin.ResolvedSkin
 import moe.yui.morph.util.runOnRegion
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 伪装的增删、属性和解锁管理。
@@ -35,8 +34,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
     )
 
     /** 玩家伪装需要异步获取皮肤；记录每个玩家最新一次请求，过期的结果直接丢弃。 */
-    private val requestSeq = AtomicLong()
-    private val pending = ConcurrentHashMap<UUID, Long>()
+    private val pending = PendingMorphs()
 
     private val msg get() = plugin.messages
     private val props get() = plugin.properties
@@ -47,16 +45,13 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
     fun isForced(player: Player): Boolean =
         plugin.morphConfig.forcedDisguise != null && !player.hasPermission(Permissions.FORCED_BYPASS)
 
-    fun isUnlocked(player: Player, id: DisguiseId): Boolean {
-        val unlocked = plugin.store[player.uniqueId]?.unlocked ?: return false
-        val text = id.toString()
-        // 玩家名不区分大小写
-        return if (id is DisguiseId.Player) unlocked.any { it.equals(text, ignoreCase = true) } else text in unlocked
-    }
+    /** 任一来源（单独授予、交换、旧记录）有授权即可；玩家名不区分大小写。 */
+    fun isUnlocked(player: Player, id: DisguiseId): Boolean =
+        plugin.store[player.uniqueId]?.isUnlocked(id.toString()) ?: false
 
     /** 玩家可以选择的伪装：已解锁的，或者拥有 [Permissions.MORPH_ANY] 时的全部生物。 */
     fun available(player: Player): List<DisguiseId> {
-        val unlocked = plugin.store[player.uniqueId]?.unlocked.orEmpty().mapNotNull(DisguiseId::parse)
+        val unlocked = plugin.store[player.uniqueId]?.usable().orEmpty().mapNotNull(DisguiseId::parse)
         val all = if (player.hasPermission(Permissions.MORPH_ANY)) DisguiseId.allMobs() + unlocked else unlocked
         return all.distinct().filter { !plugin.morphConfig.isBanned(it) && Permissions.canMorphAs(player, it) }
     }
@@ -112,7 +107,7 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
         }
         when (id) {
             is DisguiseId.Mob -> {
-                pending.remove(player.uniqueId)
+                pending.cancel(player.uniqueId)
                 if (!activate(player, buildSession(player, id, saved, null))) return false
                 msg.send(player, "morph.success", name)
             }
@@ -123,15 +118,14 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
 
     /** 玩家伪装：先获取皮肤（可以用 `skin` 属性换成别人的皮肤），再回到玩家线程生效。 */
     private fun morphAsPlayer(player: Player, id: DisguiseId.Player, properties: Map<String, String>) {
-        val token = requestSeq.incrementAndGet()
-        pending[player.uniqueId] = token
+        val request = pending.start(player.uniqueId, id)
         val skinName = properties[PropertyDefs.SKIN] ?: id.name
         msg.send(player, "morph.fetching-skin", ph("name", skinName))
 
         plugin.skins.resolve(skinName).whenComplete { result, _ ->
             player.runOnRegion(plugin) {
-                // 期间玩家又变身成别的或解除了伪装，丢弃这次结果
-                if (!pending.remove(player.uniqueId, token)) return@runOnRegion
+                // 期间玩家又变身成别的、解除了伪装或解除了交换，丢弃这次结果
+                if (!pending.finish(player.uniqueId, request) || isRevoking(player, id)) return@runOnRegion
                 val skin = result ?: ResolvedSkin(skinName, null)
                 if (skin.skin == null) msg.send(player, "morph.skin-failed", ph("name", skinName))
 
@@ -180,20 +174,24 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
             if (!silent) msg.send(player, "morph.forced")
             return false
         }
-        val hadPending = pending.remove(player.uniqueId) != null
+        val hadPending = pending.cancel(player.uniqueId)
         plugin.actions.forget(player)
         val old = current(player)
         if (old == null) {
             if (!silent && !hadPending) msg.send(player, "morph.not-disguised")
             return hadPending
         }
+        clearSession(player, old)
+        if (!silent) msg.send(player, "morph.unmorph")
+        return true
+    }
+
+    private fun clearSession(player: Player, old: DisguiseSession) {
         plugin.effects.clear(player)
         plugin.renderer.apply(player, old, null)
         plugin.client.onDisguiseChanged(player, null)
         // 全部恢复成功才移除；中途抛错时保留会话，避免下一次排空误报成功。
         sessions.remove(player.uniqueId)
-        if (!silent) msg.send(player, "morph.unmorph")
-        return true
     }
 
     // ---------------- 属性 ----------------
@@ -270,32 +268,62 @@ class DisguiseManager(private val plugin: YuiMorphPlugin) {
 
     // ---------------- 解锁 ----------------
 
-    /** 解锁伪装并保存。已经解锁过返回 false。 */
+    /** 单独授予伪装并保存。已经单独授予过返回 false；通过交换或旧记录拥有时也会补记，但不重复提示。 */
     fun unlock(player: Player, id: DisguiseId, notify: Boolean = true): Boolean {
         val data = plugin.store[player.uniqueId] ?: return false
-        if (isUnlocked(player, id)) return false
-        data.unlocked.add(id.toString())
+        val usable = isUnlocked(player, id)
+        if (!data.grant(id.toString())) return false
         plugin.store.save(player.uniqueId)
         plugin.client.syncAvailable(player)
-        if (notify) msg.send(player, "unlock.new", ph("disguise", id.displayName()))
+        if (notify && !usable) msg.send(player, "unlock.new", ph("disguise", id.displayName()))
         return true
     }
 
     fun revoke(player: Player, id: DisguiseId): Boolean {
         val data = plugin.store[player.uniqueId] ?: return false
-        val text = id.toString()
-        if (!data.unlocked.removeIf { it.equals(text, ignoreCase = id is DisguiseId.Player) }) return false
+        if (!data.remove(id.toString())) return false
         plugin.store.save(player.uniqueId)
         plugin.client.syncAvailable(player)
         if (current(player)?.disguise == id) unmorph(player, force = true)
         return true
     }
 
+    /** 交换写入后，刷新获得新伪装的玩家。必须在玩家区域线程调用。 */
+    fun onExchanged(player: Player, id: DisguiseId.Player) {
+        plugin.client.syncAvailable(player)
+        msg.send(player, "unlock.new", ph("disguise", id.displayName()))
+    }
+
+    /**
+     * 解除交换后，收回不再有授权的玩家伪装 [lost]（小写 ID）：取消还在等皮肤的变身，解除正在使用的伪装。
+     * 必须在交换记录删除之后、于玩家区域线程调用。其他伪装和强制伪装不受影响。
+     */
+    fun onExchangeRevoked(player: Player, lost: Set<String>) {
+        val data = plugin.store[player.uniqueId] ?: return
+        // 解除和进服恢复交错时，标记可能已被清掉，重新标上再检查
+        data.revoking += lost
+        pending.cancelIf(player.uniqueId) { isRevoking(player, it) }
+        current(player)?.takeIf { isRevoking(player, it.disguise) }?.let {
+            plugin.actions.forget(player)
+            clearSession(player, it)
+        }
+        // 收回成功才结束标记；中途抛错时保留，退出存档不会记下旧伪装
+        if (data.finishRevoking(lost)) plugin.store.save(player.uniqueId)
+        plugin.client.syncAvailable(player)
+    }
+
+    /** 授权刚随交换解除、还没收回的伪装；配置强制的伪装除外。 */
+    private fun isRevoking(player: Player, id: DisguiseId): Boolean {
+        val text = id.toString()
+        if (plugin.store[player.uniqueId]?.isRevoking(text) != true) return false
+        return !(isForced(player) && text.equals(plugin.morphConfig.forcedDisguise, ignoreCase = true))
+    }
+
     // ---------------- 生命周期 ----------------
 
     /** 玩家下线：丢弃会话；玩家伪装的虚拟档案需要从其他客户端移除。 */
     fun onQuit(player: Player) {
-        pending.remove(player.uniqueId)
+        pending.cancel(player.uniqueId)
         plugin.actions.forget(player)
         if (current(player) == null) return
         // 在玩家存档之前恢复血量上限，避免下次进服时血量被截断
