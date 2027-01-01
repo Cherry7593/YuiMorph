@@ -2,6 +2,7 @@ package moe.yui.morph.config
 
 import moe.yui.morph.disguise.DisguiseId
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.EntityType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -60,6 +61,19 @@ class MorphConfigTest {
         val c = MorphConfig.load(yaml)
         assertEquals(BoundingBoxConfig(), c.boundingBox)
         assertEquals(1.0, c.ambientSoundFrequency)
+    }
+
+    @Test
+    fun `击杀封禁伪装不会触发解锁`() {
+        val wither = DisguiseId.Mob(EntityType.WITHER)
+        val dragon = DisguiseId.Mob(EntityType.ENDER_DRAGON)
+        val zombie = DisguiseId.Mob(EntityType.ZOMBIE)
+        val c = config("minecraft:wither", "minecraft:ender_dragon", "player:@all")
+        assertFalse(c.grantsOnKill(wither))
+        assertFalse(c.grantsOnKill(dragon))
+        assertFalse(c.grantsOnKill(DisguiseId.Player("Notch")))
+        assertTrue(c.grantsOnKill(zombie))
+        assertFalse(c.copy(unlockOnKill = false).grantsOnKill(zombie))
     }
 
     @Test

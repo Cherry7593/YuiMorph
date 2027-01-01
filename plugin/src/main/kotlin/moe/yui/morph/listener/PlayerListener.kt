@@ -118,6 +118,7 @@ class PlayerListener(private val plugin: YuiMorphPlugin) : Listener {
             is Player -> DisguiseId.Player(victim.name)
             else -> DisguiseId.of(victim.type) ?: return
         }
+        if (!plugin.morphConfig.grantsOnKill(id)) return
         killer.runOnRegion(plugin) {
             if (killer.hasPermission(Permissions.ACQUIRE)) manager.unlock(killer, id)
         }
