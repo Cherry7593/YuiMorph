@@ -67,6 +67,10 @@ data class MorphConfig(
     fun grantsOnKill(victimIsPlayer: Boolean): Boolean =
         unlockOnKill && (!victimIsPlayer || unlockOnPlayerKill)
 
+    /** 击杀目标后是否允许解锁对应伪装（同时排除 banned-disguises）。 */
+    fun grantsOnKill(id: DisguiseId): Boolean =
+        grantsOnKill(id is DisguiseId.Player) && !isBanned(id)
+
     companion object {
         private fun FileConfiguration.boundedDouble(path: String, default: Double, min: Double, max: Double): Double =
             getDouble(path, default).let { if (it.isNaN()) default else it }.coerceIn(min, max)
